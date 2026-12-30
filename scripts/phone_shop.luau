@@ -1,7 +1,7 @@
 --!nonstrict
 -- VICE MOBILE — Isolated First-Person 3D Smartphone Storefront Simulation (GTA VI 1.0.2.1 / VISE v1.2.1)
 -- Triggered ONLY by holding native [R] circular ring prompt (0x0CEBE815) -> СМАРТФОНИ
--- in all 6 electronics & pawn shops (+ custom Shift+I spots).
+-- in all 12 electronics & pawn shops (+ custom Shift+I spots).
 --
 -- Pure simulation (NO real playable phone opened -> ZERO stock "НАПОМИНАНИЯ R / ВЫБРАТЬ / ВЫХОД" leaks!):
 --   • Dedicated first-person inspection camera right inside the shop (smooth 320 ms ease-in/out).
@@ -27,6 +27,7 @@ if not ok_deck then S23Deck = nil end
 
 local CFG = {
 	interact_radius = 12.0,
+	show_map_blips = true,
 	blip_color = WorldNav.COLORS.YELLOW,
 	blip_scale = 0.85,
 
@@ -130,11 +131,15 @@ local ST = {
 	tracker = nil,
 	all_shops = {},
 	custom_shops = {},
+	shop_overrides = {},
+	show_map_blips = true,
 	blips_ready = false,
 	map_sprite = nil,
 	map_style = nil,
+	map_row = nil,
 	map_style_tried = false,
 	map_blip_ids = {},
+	map_blip_meta = {},
 	map_blips_lang = nil,
 
 	owned = { stock = true },
@@ -257,28 +262,6 @@ function FN.native_action_held(action)
 	return false
 end
 
-function FN.native_action_pressed(action, dt, can_repeat)
-	local is_d = FN.native_action_held(action)
-	local was_d = (ST.nat_prev[action] == true)
-	ST.nat_prev[action] = is_d
-	if is_d then
-		ST.last_dev = "pad"
-		if not was_d then
-			ST.nat_held[action] = 0.0; ST.nat_rep[action] = 0.36
-			return true
-		elseif can_repeat then
-			ST.nat_held[action] = (ST.nat_held[action] or 0.0) + dt
-			if ST.nat_held[action] >= (ST.nat_rep[action] or 0.36) then
-				ST.nat_rep[action] = ST.nat_held[action] + 0.14
-				return true
-			end
-		end
-	else
-		ST.nat_held[action] = nil; ST.nat_rep[action] = nil
-	end
-	return false
-end
-
 function FN.tr(key)
 	return PhoneShopI18n.t(ST.lang, key)
 end
@@ -391,17 +374,33 @@ function FN.load_storage()
 	end
 	local cs = vise.storage.get("custom_shops")
 	if type(cs) == "table" then ST.custom_shops = cs end
+	local ov = vise.storage.get("shop_overrides")
+	if type(ov) == "table" then ST.shop_overrides = ov end
+	local sb = vise.storage.get("show_map_blips")
+	if type(sb) == "boolean" then ST.show_map_blips = sb else ST.show_map_blips = (CFG.show_map_blips ~= false) end
 end
 
 function FN.save_storage()
 	pcall(vise.storage.set, "owned_phones", ST.owned)
 	pcall(vise.storage.set, "equipped_phone", ST.equipped_id)
 	pcall(vise.storage.set, "custom_shops", ST.custom_shops)
+	pcall(vise.storage.set, "shop_overrides", ST.shop_overrides)
+	pcall(vise.storage.set, "show_map_blips", ST.show_map_blips)
 end
 
 function FN.rebuild_shops()
 	ST.all_shops = {}
-	for _, s in ipairs(PhoneCatalog.shops) do table.insert(ST.all_shops, s) end
+	for _, s in ipairs(PhoneCatalog.shops) do
+		local ov = ST.shop_overrides[s.id]
+		if type(ov) == "table" and type(ov.x) == "number" and type(ov.y) == "number" and type(ov.z) == "number" then
+			local copy = {}
+			for k, v in pairs(s) do copy[k] = v end
+			copy.x, copy.y, copy.z = ov.x, ov.y, ov.z
+			table.insert(ST.all_shops, copy)
+		else
+			table.insert(ST.all_shops, s)
+		end
+	end
 	for _, s in ipairs(ST.custom_shops) do
 		if type(s) == "table" and type(s.x) == "number" and type(s.y) == "number" and type(s.z) == "number" then
 			table.insert(ST.all_shops, {
@@ -414,28 +413,69 @@ function FN.rebuild_shops()
 	ST.blips_ready = false
 end
 
-function FN.clear_map_blips()
+function FN.clear_map_blips(remove_assets)
 	if ST.tracker ~= nil then
 		pcall(function() ST.tracker:cleanup() end)
 		ST.tracker = nil
 	end
-	if GameUI ~= nil and type(GameUI.map) == "table" and type(GameUI.map.remove_blip) == "function" then
-		for _, id in ipairs(ST.map_blip_ids) do
-			pcall(GameUI.map.remove_blip, id)
+	local native_ok = vise.native.available()
+	local map_api = (GameUI ~= nil and type(GameUI.map) == "table") and GameUI.map or nil
+	for _, id in ipairs(ST.map_blip_ids) do
+		local removed = false
+		if map_api ~= nil and type(map_api.remove_blip) == "function" then
+			local ok_r, res_r = pcall(map_api.remove_blip, id)
+			removed = (ok_r and res_r == true)
+		end
+		if not removed and native_ok and type(id) == "number" and id ~= 0 then
+			local b = buffer.create(4)
+			buffer.writei32(b, 0, id)
+			pcall(vise.native.call, "MAP::REMOVE_BLIP", "buf->", b)
 		end
 	end
 	ST.map_blip_ids = {}
+	ST.map_blip_meta = {}
 	ST.map_blips_lang = nil
+	if remove_assets then
+		if map_api ~= nil and native_ok then
+			if type(map_api.remove_style) == "function" then
+				for _, sname in ipairs({ "phone_shop_pin_v8", "phone_shop_pin_v7", "phone_shop_pin_v6", "phone_shop_pin_v5", "phone_shop_pin_v4", "phone_shop_pin_v3", "phone_shop_pin_v2", "phone_shop_pin_v1" }) do
+					pcall(map_api.remove_style, sname)
+				end
+			end
+			if type(map_api.remove_row) == "function" then
+				for _, rname in ipairs({ "phone_shop_row_v3", "phone_shop_row_v2", "phone_shop_row_v1" }) do
+					pcall(map_api.remove_row, rname)
+				end
+			end
+			if type(map_api.remove_sprite) == "function" then
+				for _, spname in ipairs({ "phone_shop_ico_v8", "phone_shop_ico_v7", "phone_shop_ico_v6", "phone_shop_ico_v5", "phone_shop_ico_v4", "phone_shop_ico_v3", "phone_shop_ico_v2", "phone_shop_ico_v1" }) do
+					pcall(map_api.remove_sprite, spname)
+				end
+			end
+		end
+		ST.map_style = nil
+		ST.map_row = nil
+		ST.map_sprite = nil
+		ST.map_style_tried = false
+		ST.blips_ready = false
+	end
 end
 
 function FN.ensure_blips()
+	if not ST.show_map_blips then
+		if #ST.map_blip_ids > 0 or ST.map_style ~= nil then
+			FN.clear_map_blips(true)
+		end
+		ST.blips_ready = true
+		return
+	end
 	if ST.blips_ready and ST.map_blips_lang == ST.lang then return end
 	if not vise.native.available() then return end
 	if GameUI == nil or type(GameUI.map) ~= "table" then
 		ST.blips_ready = true
 		return
 	end
-	FN.clear_map_blips()
+	FN.clear_map_blips(false)
 
 	if not ST.map_style_tried then
 		ST.map_style_tried = true
@@ -444,21 +484,40 @@ function FN.ensure_blips()
 			FN.log(string.format("map caps: styles=%s sprites=%s rows=%s",
 				tostring(caps.map_styles), tostring(caps.map_sprites), tostring(caps.map_rows)))
 		end
-		local ok_sp, sprite, serr = pcall(GameUI.map.sprite, "phone_shop_ico_v4", { image = "phone_shop_icon_glyph.png" })
+		local ok_sp, sprite, serr = pcall(GameUI.map.sprite, "phone_shop_ico_v8", { image = "phone_shop_icon_glyph.png" })
 		if ok_sp and sprite ~= nil then
 			ST.map_sprite = sprite
-			-- parent = 0x85C4987B (BLIP_STYLE_WAYPOINT): guaranteed visible on BOTH full pause map & minimap
-			-- (0x39BF93AB only drew in-world at the shop door and stayed hidden on the pause map).
-			local ok_st, style, terr = pcall(GameUI.map.style, "phone_shop_pin_v4", {
-				parent = 0x85C4987B,
+			-- Keep the left-rail filter icon monochrome white like every native rail icon
+			local row_id = nil
+			if type(GameUI.map.row) == "function" then
+				local ok_rw, rid, rerr = pcall(GameUI.map.row, "phone_shop_row_v3", {
+					label = FN.tr("row_title"),
+					image = "phone_shop_icon_glyph.png",
+					glyph = true,
+				})
+				if ok_rw and type(rid) == "number" and rid ~= 0 then
+					row_id = rid
+					ST.map_row = rid
+				else
+					FN.log("map row skipped: " .. tostring(rerr or rid))
+				end
+			end
+			-- parent = 0xF722E126 (blip_style_store_electronics): REAL store blip behavior!
+			-- Hides when zoomed far out on the pause map (unlike WAYPOINT/character pins),
+			-- shows when zoomed in (and under its own filter row when map.row succeeded).
+			local style_opts = {
+				parent = 0xF722E126,
 				sprite = sprite,
 				sprite_color = 0x181A20,
 				frame_color  = 0xF2BEB8,
 				scale = 1.0,
-			})
+			}
+			if row_id ~= nil then style_opts.category = row_id end
+			local ok_st, style, terr = pcall(GameUI.map.style, "phone_shop_pin_v8", style_opts)
 			if ok_st and style ~= nil then
 				ST.map_style = style
-				FN.log(string.format("map style ready: 0x%08X sprite=0x%08X (parent=WAYPOINT dark 0x181A20 on pink 0xF2BEB8 v4)", style, sprite))
+				FN.log(string.format("map style ready: 0x%08X sprite=0x%08X row=%s (parent=STORE_ELECTRONICS 0xF722E126 v8)",
+					style, sprite, row_id and string.format("0x%08X", row_id) or "none"))
 			else
 				FN.log("map style failed: " .. tostring(terr or style))
 			end
@@ -472,22 +531,38 @@ function FN.ensure_blips()
 		return
 	end
 
+	local SHORT_RANGE_MOD    = 0x52521B55 -- blip_modifier_short_range
+	local NOT_IN_WORLD_MOD   = 0x60E6E8EE -- hides floating 3D world edge marker
+	local PAUSE_MAP_ONLY_MOD = 0xB170E8AF -- blip_modifier_pause_map_only (toggled by distance!)
 	local blip_txt = FN.tr("title")
 	local created = 0
+	local sr_ok_cnt = 0
+	local nw_ok_cnt = 0
+	local pm_ok_cnt = 0
 	local first_err = nil
 	local sample_log = nil
 	for _, s in ipairs(ST.all_shops) do
 		-- Exact purchase spot coordinates (same s.x, s.y, s.z as the [R] storefront prompt).
+		-- Use each shop's own name so the pause-map filter list shows distinct store names!
 		local at = { x = s.x, y = s.y, z = s.z }
-		local ok_b, id, berr = pcall(GameUI.map.blip, at, { style = ST.map_style, text = blip_txt })
+		local shop_label = (type(s.name) == "string" and s.name ~= "") and s.name or blip_txt
+		local ok_b, id, berr = pcall(GameUI.map.blip, at, { style = ST.map_style, text = shop_label })
 		if ok_b and id ~= nil then
+			local ok_sr, sr_res = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, SHORT_RANGE_MOD)
+			local ok_nw, nw_res = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, NOT_IN_WORLD_MOD)
+			local ok_pm, pm_res = pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", id, PAUSE_MAP_ONLY_MOD)
+			if ok_sr and sr_res == true then sr_ok_cnt = sr_ok_cnt + 1 end
+			if ok_nw and nw_res == true then nw_ok_cnt = nw_ok_cnt + 1 end
+			if ok_pm and pm_res == true then pm_ok_cnt = pm_ok_cnt + 1 end
 			table.insert(ST.map_blip_ids, id)
+			table.insert(ST.map_blip_meta, { id = id, x = s.x, y = s.y, z = s.z, far_hidden = true, world_hidden = true })
 			created = created + 1
 			if sample_log == nil or s.id == "electric_boulevard" then
 				local ok_e, ex = pcall(vise.native.call, "MAP::DOES_BLIP_EXIST", "i32->b", id)
 				local ok_c, bx, by, bz = pcall(vise.native.call, "MAP::GET_BLIP_COORDS", "i32->v3", id)
-				sample_log = string.format("%s id=%d exists=%s coords=(%.1f, %.1f, %.1f)",
+				sample_log = string.format("%s id=%d exists=%s sr=%s nw=%s pm=%s coords=(%.1f, %.1f, %.1f)",
 					tostring(s.id), id, tostring(ok_e and ex),
+					tostring(ok_sr and sr_res), tostring(ok_nw and nw_res), tostring(ok_pm and pm_res),
 					(ok_c and bx) or 0, (ok_c and by) or 0, (ok_c and bz) or 0)
 			end
 		elseif first_err == nil then
@@ -496,9 +571,35 @@ function FN.ensure_blips()
 	end
 	ST.map_blips_lang = ST.lang
 	ST.blips_ready = true
-	FN.log(string.format("placed %d pink smartphone map blip(s) (lang=%s text='%s') %s%s",
-		created, ST.lang, blip_txt, sample_log or "none",
+	ST.check_t = 9.0
+	FN.log(string.format("placed %d pink smartphone map blip(s) (sr=%d/%d nw=%d/%d pm=%d/%d lang=%s text='%s') %s%s",
+		created, sr_ok_cnt, created, nw_ok_cnt, created, pm_ok_cnt, created, ST.lang, blip_txt, sample_log or "none",
 		first_err and (" err=" .. first_err) or ""))
+end
+
+function FN.update_blip_ranges(px, py, pz)
+	local PAUSE_MAP_ONLY_MOD = 0xB170E8AF -- hides from minimap when far
+	local NOT_IN_WORLD_MOD   = 0x60E6E8EE -- hides floating 3D marker until right at the shop
+	for _, m in ipairs(ST.map_blip_meta) do
+		local dx, dy, dz = px - m.x, py - m.y, pz - m.z
+		local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+		-- Minimap visibility: show <= 45 m, hide >= 55 m (pause map uses store zoom threshold)
+		if m.far_hidden and d <= 45.0 then
+			pcall(vise.native.call, "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", m.id, PAUSE_MAP_ONLY_MOD)
+			m.far_hidden = false
+		elseif (not m.far_hidden) and d >= 55.0 then
+			pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", m.id, PAUSE_MAP_ONLY_MOD)
+			m.far_hidden = true
+		end
+		-- 3D world marker: show only right at/inside the shop (<= 10 m), hide >= 12 m
+		if m.world_hidden and d <= 10.0 then
+			pcall(vise.native.call, "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", m.id, NOT_IN_WORLD_MOD)
+			m.world_hidden = false
+		elseif (not m.world_hidden) and d >= 12.0 then
+			pcall(vise.native.call, "MAP::BLIP_ADD_MODIFIER", "i32,u32->b", m.id, NOT_IN_WORLD_MOD)
+			m.world_hidden = true
+		end
+	end
 end
 
 function FN.refresh_model_status()
@@ -1168,6 +1269,7 @@ vise.on_tick(function(dt)
 			local ok, px, py, pz = pcall(vise.native.call, "ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
 			ST.near_shop = nil; ST.near_dist = 9999.0
 			if ok and type(px) == "number" then
+				FN.update_blip_ranges(px, py, pz)
 				for _, s in ipairs(ST.all_shops) do
 					local dx, dy, dz = px - s.x, py - s.y, pz - s.z
 					local d = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -1498,13 +1600,22 @@ end)
 vise.on_unload(function(reason)
 	if reason ~= "shutdown" then
 		FN.remove_hold_prompt()
+		FN.clear_map_blips(true)
+	else
+		ST.map_blip_ids = {}
+		ST.map_blip_meta = {}
+		ST.map_blips_lang = nil
+		ST.map_style = nil
+		ST.map_row = nil
+		ST.map_sprite = nil
+		ST.map_style_tried = false
+		ST.blips_ready = false
 	end
 	FN.set_player_locked(nil, false)
 	FN.stop_sim_camera()
 	PhonePreview.force_purge_now()
 	if S23Deck ~= nil then pcall(S23Deck.cleanup) end
 	FN.cleanup_custom_phone()
-	FN.clear_map_blips()
 end)
 
 if vise.input ~= nil then

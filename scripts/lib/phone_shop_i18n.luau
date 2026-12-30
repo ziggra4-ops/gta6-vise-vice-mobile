@@ -52,6 +52,7 @@ I18n.LANG_ID_MAP = {
 local T = {
 	en = {
 		title          = "SMARTPHONES",
+		row_title      = "Smartphones",
 		prompt         = "SMARTPHONES",
 		side_screen    = "SCREEN",
 		side_back      = "BACK / CAMERAS",
@@ -97,6 +98,7 @@ local T = {
 	},
 	uk = {
 		title          = "СМАРТФОНИ",
+		row_title      = "Смартфони",
 		prompt         = "СМАРТФОНИ",
 		side_screen    = "ЕКРАН",
 		side_back      = "СПИНКА / КАМЕРИ",
@@ -142,6 +144,7 @@ local T = {
 	},
 	ru = {
 		title          = "СМАРТФОНЫ",
+		row_title      = "Смартфоны",
 		prompt         = "СМАРТФОНЫ",
 		side_screen    = "ЭКРАН",
 		side_back      = "СПИНКА / КАМЕРЫ",
@@ -187,6 +190,7 @@ local T = {
 	},
 	fr = {
 		title          = "SMARTPHONES",
+		row_title      = "Smartphones",
 		prompt         = "SMARTPHONES",
 		side_screen    = "ÉCRAN",
 		side_back      = "DOS / CAMÉRAS",
@@ -224,6 +228,7 @@ local T = {
 	},
 	de = {
 		title          = "SMARTPHONES",
+		row_title      = "Smartphones",
 		prompt         = "SMARTPHONES",
 		side_screen    = "DISPLAY",
 		side_back      = "RÜCKSEITE / KAMERAS",
@@ -261,6 +266,7 @@ local T = {
 	},
 	it = {
 		title          = "SMARTPHONE",
+		row_title      = "Smartphone",
 		prompt         = "SMARTPHONE",
 		side_screen    = "SCHERMO",
 		side_back      = "RETRO / FOTOCAMERE",
@@ -298,6 +304,7 @@ local T = {
 	},
 	es = {
 		title          = "SMARTPHONES",
+		row_title      = "Smartphones",
 		prompt         = "SMARTPHONES",
 		side_screen    = "PANTALLA",
 		side_back      = "TRASERA / CÁMARAS",
@@ -335,6 +342,7 @@ local T = {
 	},
 	pt = {
 		title          = "SMARTPHONES",
+		row_title      = "Smartphones",
 		prompt         = "SMARTPHONES",
 		side_screen    = "TELA",
 		side_back      = "TRASEIRA / CÂMERAS",
@@ -372,6 +380,7 @@ local T = {
 	},
 	pl = {
 		title          = "SMARTFONY",
+		row_title      = "Smartfony",
 		prompt         = "SMARTFONY",
 		side_screen    = "EKRAN",
 		side_back      = "TYŁ / APARATY",
@@ -409,6 +418,7 @@ local T = {
 	},
 	ja = {
 		title          = "スマートフォン",
+		row_title      = "スマートフォン",
 		prompt         = "スマートフォン",
 		side_screen    = "画面",
 		side_back      = "背面 / カメラ",
@@ -446,6 +456,7 @@ local T = {
 	},
 	ko = {
 		title          = "스마트폰",
+		row_title      = "스마트폰",
 		prompt         = "스마트폰",
 		side_screen    = "화면",
 		side_back      = "후면 / 카메라",
@@ -483,6 +494,7 @@ local T = {
 	},
 	zh = {
 		title          = "智能手机",
+		row_title      = "智能手机",
 		prompt         = "智能手机",
 		side_screen    = "屏幕",
 		side_back      = "背面 / 相机",
@@ -520,6 +532,7 @@ local T = {
 	},
 	["zh-tw"] = {
 		title          = "智慧型手機",
+		row_title      = "智慧型手機",
 		prompt         = "智慧型手機",
 		side_screen    = "螢幕",
 		side_back      = "背面 / 相機",
