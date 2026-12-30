@@ -3,7 +3,7 @@
 ![Vice Mobile Cover](cover.jpg)
 
 **Author:** Ziggra4 (`ziggra4-ops`)  
-**Version:** `1.0.0`  
+**Version:** `1.0.1`  
 **Platform:** GTA VI (build `1.0.2.1`) · **VISE** (`v1.2.1+` with `vise-textures.asi`)  
 **Type:** Multi-Smartphone 3D Models, PBR Textures & Isolated Storefront Simulation Mod
 
@@ -119,15 +119,22 @@ Available at **all 6 electronics & pawn shops** across Vice City:
    │       ├── s23_wp_ext_*.png
    │       └── ober_*.png
    └── mods\
-       ├── stream\addon\
-       │   ├── iphone_7_plus.{zdr,ztyp}
-       │   ├── pixel_8_pro.{zdr,ztyp}
-       │   └── s23_ultra.{zdr,ztyp}
+       ├── stream\
+       │   ├── addon\
+       │   │   ├── iphone_7_plus.{zdr,ztyp}
+       │   │   ├── pixel_8_pro.{zdr,ztyp}
+       │   │   └── s23_ultra.{zdr,ztyp}
+       │   └── vice_mobile\
+       │       ├── prop_am_smartphone_01a.zft          (screen-only base mesh)
+       │       └── prop_am_smartphone_01a_case_01a.zft (screen-only case override)
        └── textures\
            ├── phone_shop\   (16 PBR & flat-glass .dgtex files)
            └── s23_oneui\    (87 One UI themed icon & wallpaper .dgtex files)
    ```
 4. Launch the game and visit any electronics or pawn shop (marked with the pink smartphone icon on your map).
+
+> [!IMPORTANT]
+> **v1.0.1 Hotfix (Double/Glitched Phone in Hand Fixed):** `v1.0.0` was missing the two stripped screen-only `.zft` files (`mods/stream/vice_mobile/prop_am_smartphone_01a.zft` and `prop_am_smartphone_01a_case_01a.zft`). Without them, GTA VI's bulky vanilla phone body/case stayed visible and clipped straight through the custom phone in hand. Installing `v1.0.1` fixes this completely! Also, if you have another phone chassis mod installed, make sure it does not overwrite those two `.zft` files.
 
 > [!IMPORTANT]
 > **First-Launch Texture Note (Known Issue):** For some reason, **after the very first installation the game may fail to load custom phone textures** (the phones can appear plain white/untextured on the first launch). **Simply close and restart the game once** — after restarting, all textures load properly every single time!

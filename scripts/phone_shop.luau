@@ -889,9 +889,12 @@ function FN.cleanup_custom_phone()
 end
 
 function FN.find_hand_phone(ped)
-	local okm, pm = pcall(vise.native.call, "MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED", "h->u64", ped)
-	local pm_s = (okm and pm ~= nil) and string.lower(tostring(pm)) or ""
+	local okm64, pm64 = pcall(vise.native.call, "MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED", "h->u64", ped)
+	local okm32, pm32 = pcall(vise.native.call, "MOBILE::_GET_MOBILE_PHONE_MODEL_FOR_PED", "h->u32", ped)
+	local pm64_s = (okm64 and pm64 ~= nil) and string.lower(tostring(pm64)) or ""
+	local pm32_n = (okm32 and type(pm32) == "number") and pm32 or nil
 	local stock_s = string.lower(PhoneCatalog.stock_phone_hash)
+	local scr_s = "0x27ff07a669b198f4" -- prop_am_smartphone_01a -- vise-validate: model-hash
 	for _, nat in ipairs({
 		"ENTITY::_GET_ENTITY_ATTACHED_TO_PED_RIGHT_HAND",
 		"ENTITY::_GET_ENTITY_ATTACHED_TO_PED_LEFT_HAND",
@@ -900,7 +903,12 @@ function FN.find_hand_phone(ped)
 		if ok and FN.exists(h) then
 			local ok2, em = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", h)
 			local em_s = (ok2 and em ~= nil) and string.lower(tostring(em)) or ""
-			if em_s == stock_s or (pm_s ~= "" and em_s == pm_s) then return h, em_s end
+			local ok3, em32 = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u32", h)
+			if em_s == stock_s or em_s == scr_s
+				or (pm64_s ~= "" and em_s == pm64_s)
+				or (pm32_n ~= nil and ok3 and type(em32) == "number" and em32 == pm32_n) then
+				return h, em_s
+			end
 		end
 	end
 	return nil, ""
