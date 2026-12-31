@@ -133,6 +133,16 @@ Walk into any of the **12 electronics & pawn shops**, hold **`R`** beside the he
 
 ## Installation
 
+### Recommended: Automatic Installer (VISE-style)
+1. **Close the game completely** before installing or updating.
+2. Download and extract **`ViceMobile-v1.5.zip`** to any temporary folder.
+3. Run **`Install-ViceMobile.cmd`**.
+4. Choose **`[1] Install / Update Vice Mobile`** (or **`[2] Uninstall Vice Mobile`**).
+5. **Drag & drop** your GTA VI / VISE launcher folder (the folder containing `.exe`, `vise_core.dll` / `ViceHook.dll`, `mods\`, and `scripts\`) into the window and press **`Enter`**.
+   - Any existing files that are actually overwritten — plus any conflicting `mods\stream\real-iphone\prop_am_smartphone_*.zft` files — are **automatically backed up** to `mods\.vice_mobile_backup\` (nothing is backed up if no files are replaced).
+   - Running **Uninstall** removes all Vice Mobile files and **restores every backed-up original file** automatically.
+
+### Manual Installation
 1. **Close the game completely** before installing or updating.
 2. **Remove any older conflicting `real-iphone` smartphone `.zft` files** if you already have another phone chassis mod installed in `mods/stream/` (so only one copy of `prop_am_smartphone_*.zft` is active).
 3. Download **`ViceMobile-v1.5.zip`** from the **Releases** page (or clone this repository).
