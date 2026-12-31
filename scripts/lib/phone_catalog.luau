@@ -10,8 +10,38 @@
 
 local Catalog = {}
 
--- Stock GTA VI 1.0.2.1 smartphone model hash
-Catalog.stock_phone_hash = "0xf16c7bad368c5ade" -- vise-validate: model-hash
+-- Stock GTA VI 1.0.2.1 smartphone model hashes
+Catalog.stock_phone_hash = "0xf16c7bad368c5ade" -- prop_am_smartphone_01a_case_01a -- vise-validate: model-hash
+Catalog.stock_bare_phone_hash = "0x27ff07a669b198f4" -- prop_am_smartphone_01a -- vise-validate: model-hash
+
+-- 15 soft-touch silicone cases exclusively for iPhone 7 Plus ("stock" slot).
+-- Selectable directly inside the Vice Mobile [R] 3D preview menu (with live 3D spin!).
+-- All cases are disabled for every other phone model (S23 Ultra, Pixel 8 Pro, HTC One M7).
+Catalog.ip7p_cases = {
+	{ id = "none",         name = "No Case",         model = nil,            swatch = { 0.82, 0.84, 0.86 } },
+	{ id = "ip7p_case_01", name = "Midnight Black",  model = "ip7p_case_01", swatch = { 0.14, 0.15, 0.18 } },
+	{ id = "ip7p_case_02", name = "Chalk White",     model = "ip7p_case_02", swatch = { 0.91, 0.90, 0.88 } },
+	{ id = "ip7p_case_03", name = "Product RED",     model = "ip7p_case_03", swatch = { 0.78, 0.16, 0.19 } },
+	{ id = "ip7p_case_04", name = "Ocean Blue",      model = "ip7p_case_04", swatch = { 0.13, 0.32, 0.50 } },
+	{ id = "ip7p_case_05", name = "Sage Green",      model = "ip7p_case_05", swatch = { 0.42, 0.54, 0.45 } },
+	{ id = "ip7p_case_06", name = "Flamingo Pink",   model = "ip7p_case_06", swatch = { 0.89, 0.45, 0.60 } },
+	{ id = "ip7p_case_07", name = "Sunshine Yellow", model = "ip7p_case_07", swatch = { 0.93, 0.76, 0.24 } },
+	{ id = "ip7p_case_08", name = "Vice Sunset",     model = "ip7p_case_08", swatch = { 0.82, 0.28, 0.52 } },
+	{ id = "ip7p_case_09", name = "Cyber Waves",     model = "ip7p_case_09", swatch = { 0.46, 0.28, 0.92 } },
+	{ id = "ip7p_case_10", name = "Liquid Marble",   model = "ip7p_case_10", swatch = { 0.82, 0.80, 0.74 } },
+	{ id = "ip7p_case_11", name = "Pastel Aurora",   model = "ip7p_case_11", swatch = { 0.68, 0.72, 0.88 } },
+	{ id = "ip7p_case_12", name = "Retro Memphis",   model = "ip7p_case_12", swatch = { 0.18, 0.28, 0.46 } },
+	{ id = "ip7p_case_13", name = "Electric Acid",   model = "ip7p_case_13", swatch = { 0.64, 0.92, 0.22 } },
+	{ id = "ip7p_case_14", name = "Terracotta Boho", model = "ip7p_case_14", swatch = { 0.78, 0.42, 0.30 } },
+	{ id = "ip7p_case_15", name = "Ocean Ripples",   model = "ip7p_case_15", swatch = { 0.14, 0.62, 0.68 } },
+}
+
+function Catalog.find_case(id)
+	for _, c in ipairs(Catalog.ip7p_cases) do
+		if c.id == id then return c end
+	end
+	return Catalog.ip7p_cases[1]
+end
 
 -- Shop categories (TAB / [ ] to switch inside any electronics / phone shop)
 Catalog.categories = {
@@ -227,6 +257,40 @@ Catalog.phones = {
 			pitch_deg = 8.0,
 			right_off = 0.15,
 			up_off = -0.01,
+			front_yaw_deg = 0.0,
+			back_yaw_deg = 180.0,
+		},
+	},
+	{
+		id = "htc_m7",
+		brand = "HTC",
+		name = "HTC One M7",
+		finish = "SILVER",
+		swatch = { 0.78, 0.80, 0.82 },
+		desc = "Silver Aluminum + BoomSound + Beats Audio + UltraPixel.",
+		price = 599,
+		model = "htc_m7",
+		mode = "attach",
+		keep_stock_screen = true,
+		split_deck = false,
+		deck_style = "none",
+		label_profile = "oneui",
+		offset = { -0.0004, -0.0064, 0.0145 },
+		rot = { 0.0, 0.0, 180.0 },
+		accent = { 0.82, 0.24, 0.24, 0.96 },
+		specs = {
+			screen = "4.7\" Super LCD3 + BoomSound",
+			body = "Silver Aluminum · White Polycarbonate",
+			os = "Android Style (HTC Sense)",
+			camera = "UltraPixel 4MP + LED Flash",
+			note = "Класичний алюмінієвий флагман із прозорим сапфіровим склом камери.",
+		},
+		preview = {
+			dist = 0.37,
+			yaw_deg = 152.0,
+			pitch_deg = 6.0,
+			right_off = -0.04,
+			up_off = 0.0,
 			front_yaw_deg = 0.0,
 			back_yaw_deg = 180.0,
 		},

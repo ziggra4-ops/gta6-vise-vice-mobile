@@ -1,7 +1,7 @@
 --!nonstrict
 -- VICE MOBILE — Isolated First-Person 3D Smartphone Storefront Simulation (GTA VI 1.0.2.1 / VISE v1.2.1)
 -- Triggered ONLY by holding native [R] circular ring prompt (0x0CEBE815) -> СМАРТФОНИ
--- in all 12 electronics & pawn shops (+ custom Shift+I spots).
+-- in all 6 electronics & pawn shops (+ custom Shift+I spots).
 --
 -- Pure simulation (NO real playable phone opened -> ZERO stock "НАПОМИНАНИЯ R / ВЫБРАТЬ / ВЫХОД" leaks!):
 --   • Dedicated first-person inspection camera right inside the shop (smooth 320 ms ease-in/out).
@@ -24,6 +24,8 @@ local ok_gui, GameUI = pcall(require, "game_ui")
 if not ok_gui then GameUI = nil end
 local ok_deck, S23Deck = pcall(require, "s23_deck")
 if not ok_deck then S23Deck = nil end
+local ok_duck, ViseDuck = pcall(require, "vise_duck")
+if not ok_duck then ViseDuck = nil end
 
 local CFG = {
 	interact_radius = 12.0,
@@ -144,6 +146,10 @@ local ST = {
 
 	owned = { stock = true },
 	equipped_id = "stock",
+	equipped_case_id = "none",
+	shop_tab = "phones", -- "phones" | "cases"
+	case_sel = 1,
+	case_scroll = 1,
 	lang = "en",
 	lang_id = -1,
 	hold_prompt_lang = nil,
@@ -206,9 +212,21 @@ local ST = {
 	custom_phone_id = nil,
 	custom_stock_ent = nil,
 	loaded_hash = nil,
+	-- Silicone case attachment state (EXCLUSIVELY for iPhone 7 Plus / "stock" phone!)
+	case_ent = nil,
+	case_model = nil,
+	case_stock_ent = nil,
+	case_spawn_req = 0,
+	case_spawn_model = nil,
+	case_loaded_hash = nil,
+	case_hashes = {},
+	case_valid = {},
+	case_warned = {},
+	last_case_probe = "",
 	warned_missing = {},
 	pending_trash_reqs = {},
 	trash_ents = {},
+	cam_hide_t = 0.0,
 }
 
 local FN = {}
@@ -258,6 +276,28 @@ function FN.native_action_held(action)
 	for _, h in ipairs(list) do
 		local ok, down = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, h)
 		if ok and down == true then return true end
+	end
+	return false
+end
+
+function FN.native_action_pressed(action, dt, can_repeat)
+	local is_d = FN.native_action_held(action)
+	local was_d = (ST.nat_prev[action] == true)
+	ST.nat_prev[action] = is_d
+	if is_d then
+		ST.last_dev = "pad"
+		if not was_d then
+			ST.nat_held[action] = 0.0; ST.nat_rep[action] = 0.36
+			return true
+		elseif can_repeat then
+			ST.nat_held[action] = (ST.nat_held[action] or 0.0) + dt
+			if ST.nat_held[action] >= (ST.nat_rep[action] or 0.36) then
+				ST.nat_rep[action] = ST.nat_held[action] + 0.14
+				return true
+			end
+		end
+	else
+		ST.nat_held[action] = nil; ST.nat_rep[action] = nil
 	end
 	return false
 end
@@ -369,6 +409,15 @@ function FN.load_storage()
 	ST.owned.stock = true
 	local eq = vise.storage.get("equipped_phone")
 	if type(eq) == "string" and ST.owned[eq] then ST.equipped_id = eq else ST.equipped_id = "stock" end
+	local ec = vise.storage.get("equipped_ip7p_case")
+	if type(ec) == "string" and PhoneCatalog.find_case ~= nil then
+		ST.equipped_case_id = PhoneCatalog.find_case(ec).id
+	else
+		ST.equipped_case_id = "none"
+	end
+	for i, c in ipairs(PhoneCatalog.ip7p_cases or {}) do
+		if c.id == ST.equipped_case_id then ST.case_sel = i; break end
+	end
 	for i, p in ipairs(PhoneCatalog.phones) do
 		if p.id == ST.equipped_id then ST.sel = i; break end
 	end
@@ -383,6 +432,7 @@ end
 function FN.save_storage()
 	pcall(vise.storage.set, "owned_phones", ST.owned)
 	pcall(vise.storage.set, "equipped_phone", ST.equipped_id)
+	pcall(vise.storage.set, "equipped_ip7p_case", ST.equipped_case_id)
 	pcall(vise.storage.set, "custom_shops", ST.custom_shops)
 	pcall(vise.storage.set, "shop_overrides", ST.shop_overrides)
 	pcall(vise.storage.set, "show_map_blips", ST.show_map_blips)
@@ -583,7 +633,7 @@ function FN.update_blip_ranges(px, py, pz)
 	for _, m in ipairs(ST.map_blip_meta) do
 		local dx, dy, dz = px - m.x, py - m.y, pz - m.z
 		local d = math.sqrt(dx * dx + dy * dy + dz * dz)
-		-- Minimap visibility: show <= 45 m, hide >= 55 m (pause map uses store zoom threshold)
+		-- Minimap visibility: show <= 45 m, hide >= 55 m (pause map always visible!)
 		if m.far_hidden and d <= 45.0 then
 			pcall(vise.native.call, "MAP::BLIP_REMOVE_MODIFIER", "i32,u32->b", m.id, PAUSE_MAP_ONLY_MOD)
 			m.far_hidden = false
@@ -861,7 +911,65 @@ function FN.get_player_index()
 	return 0
 end
 
+function FN.resolve_case_preview(case_cfg)
+	if case_cfg == nil or case_cfg.model == nil then return nil, false end
+	local cname = case_cfg.model
+	local ch = ST.case_hashes[cname]
+	if ch == nil then
+		ch = FN.resolve_model_hash64(cname)
+		ST.case_hashes[cname] = ch
+	end
+	if ch == nil then return nil, false end
+	if ST.case_valid[cname] ~= true then
+		local ok_v, v = pcall(vise.native.call, "STREAMING::IS_MODEL_VALID", "u64->b", ch)
+		ST.case_valid[cname] = (ok_v and v == true)
+	end
+	return ch, (ST.case_valid[cname] == true)
+end
+
+function FN.case_tr(key)
+	local l = ST.lang or "en"
+	if l == "uk" then
+		if key == "tab_phones" then return "СМАРТФОНИ" end
+		if key == "tab_cases"  then return "ЧОХЛИ" end
+		if key == "no_case"    then return "Без чохла" end
+		if key == "cases_sub"  then return "Силіконові · iPhone 7 Plus" end
+		if key == "case_eq"    then return "ЧОХОЛ: %s" end
+		if key == "case_none"  then return "БЕЗ ЧОХЛА" end
+	elseif l == "ru" then
+		if key == "tab_phones" then return "СМАРТФОНЫ" end
+		if key == "tab_cases"  then return "ЧЕХЛЫ" end
+		if key == "no_case"    then return "Без чехла" end
+		if key == "cases_sub"  then return "Силиконовые · iPhone 7 Plus" end
+		if key == "case_eq"    then return "ЧЕХОЛ: %s" end
+		if key == "case_none"  then return "БЕЗ ЧЕХЛА" end
+	end
+	if key == "tab_phones" then return "PHONES" end
+	if key == "tab_cases"  then return "CASES" end
+	if key == "no_case"    then return "No Case" end
+	if key == "cases_sub"  then return "Silicone · iPhone 7 Plus" end
+	if key == "case_eq"    then return "CASE: %s" end
+	if key == "case_none"  then return "NO CASE" end
+	return key
+end
+
 function FN.apply_preview_target()
+	if ST.shop_tab == "cases" then
+		-- Always showcase Silver iPhone 7 Plus + selected silicone case in 3D!
+		local ip = PhoneCatalog.find_phone("stock")
+		local h = ST.model_hashes[ip.id]
+		if h == nil then
+			h = FN.resolve_model_hash64(ip.model or PhoneCatalog.stock_phone_hash)
+			ST.model_hashes[ip.id] = h
+		end
+		local valid = (ip.model == nil) or (ST.model_valid[ip.id] == true)
+		PhonePreview.set_target(ip, h, valid)
+		local cc = (PhoneCatalog.ip7p_cases or {})[ST.case_sel]
+		local ch, cval = FN.resolve_case_preview(cc)
+		PhonePreview.set_case(ch, cval)
+		FN.log(string.format("sim case preview -> '%s' (valid=%s)", cc and cc.id or "none", tostring(cval)))
+		return
+	end
 	local p = PhoneCatalog.phones[ST.sel]
 	if p == nil then PhonePreview.stop(); return end
 	local h = ST.model_hashes[p.id]
@@ -871,6 +979,14 @@ function FN.apply_preview_target()
 	end
 	local valid = (p.model == nil) or (ST.model_valid[p.id] == true)
 	PhonePreview.set_target(p, h, valid)
+	-- Show equipped silicone case only when previewing iPhone 7 Plus ("stock")!
+	if p.id == "stock" and ST.equipped_case_id ~= nil and ST.equipped_case_id ~= "none" then
+		local cc = PhoneCatalog.find_case(ST.equipped_case_id)
+		local ch, cval = FN.resolve_case_preview(cc)
+		PhonePreview.set_case(ch, cval)
+	else
+		PhonePreview.set_case(nil, false)
+	end
 	FN.log(string.format("sim target -> '%s' (valid=%s hash=%s)", p.id, tostring(valid), tostring(h)))
 end
 
@@ -905,7 +1021,7 @@ function FN.set_player_locked(ped, locked)
 		if target_ped ~= nil and vise.native.handle_valid(target_ped) then
 			if ST.saved_ped_pos ~= nil then
 				pcall(vise.native.call, "ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->",
-					target_ped, ST.saved_ped_pos.x, ST.saved_ped_pos.y, ST.saved_ped_pos.z,
+					target_ped, ST.saved_ped_pos.x, ST.saved_ped_pos.y, ST.saved_ped_pos.z + 0.05,
 					false, false, false, 0.0)
 				pcall(vise.native.call, "ENTITY::SET_ENTITY_HEADING", "h,f32->", target_ped, ST.saved_ped_pos.h)
 			end
@@ -975,14 +1091,31 @@ function FN.restore_stock_visibility()
 	ST.hidden_stock = nil
 end
 
-function FN.cleanup_custom_phone()
+function FN.cleanup_custom_case(keep_model_loaded)
+	if ST.case_spawn_req > 0 then
+		table.insert(ST.pending_trash_reqs, { req = ST.case_spawn_req, age = 0.0 })
+		ST.case_spawn_req = 0; ST.case_spawn_model = nil
+	end
+	if ST.case_ent ~= nil then
+		local old_c = ST.case_ent
+		ST.case_ent = nil; ST.case_model = nil; ST.case_stock_ent = nil
+		FN.queue_delete_ent(old_c)
+	end
+	if not keep_model_loaded and ST.case_loaded_hash ~= nil then
+		pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", ST.case_loaded_hash)
+		ST.case_loaded_hash = nil
+	end
+end
+
+function FN.cleanup_custom_phone(keep_model_loaded)
+	FN.cleanup_custom_case(keep_model_loaded)
 	FN.queue_trash_req()
 	if ST.custom_ent ~= nil then
 		local old = ST.custom_ent
 		ST.custom_ent = nil; ST.custom_phone_id = nil; ST.custom_stock_ent = nil
 		FN.queue_delete_ent(old)
 	end
-	if ST.loaded_hash ~= nil then
+	if not keep_model_loaded and ST.loaded_hash ~= nil then
 		pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", ST.loaded_hash)
 		ST.loaded_hash = nil
 	end
@@ -1015,10 +1148,110 @@ function FN.find_hand_phone(ped)
 	return nil, ""
 end
 
+-- Syncs the 15 soft-touch silicone cases exclusively on iPhone 7 Plus ("stock" phone slot).
+-- Uses the player's selection from the Vice Mobile [R] -> Cases 3D menu (ST.equipped_case_id),
+-- completely independent of the phone body entity so switching cases never hides the phone!
+-- All cases are disabled for every other phone model (S23 Ultra, Pixel 8 Pro, HTC One M7).
+function FN.update_ip7p_case(ped, hand_ent, _hand_model_s, cfg)
+	if cfg == nil or cfg.id ~= "stock" or hand_ent == nil then
+		if ST.case_ent ~= nil or ST.case_spawn_req > 0 then FN.cleanup_custom_case(cfg ~= nil and cfg.id == "stock") end
+		return
+	end
+	local c_id = ST.equipped_case_id or "none"
+	if c_id == "none" then
+		if ST.case_ent ~= nil or ST.case_spawn_req > 0 then FN.cleanup_custom_case(false) end
+		return
+	end
+	local c_cfg = PhoneCatalog.find_case(c_id)
+	if c_cfg == nil or c_cfg.model == nil then
+		if ST.case_ent ~= nil or ST.case_spawn_req > 0 then FN.cleanup_custom_case() end
+		return
+	end
+	local c_name = c_cfg.model
+	if ST.last_case_probe ~= c_name then
+		ST.last_case_probe = c_name
+		FN.log(string.format("ip7p case active -> %s (%s)", c_cfg.name, c_name))
+	end
+
+	local h = ST.case_hashes[c_name]
+	if h == nil then h = FN.resolve_model_hash64(c_name); ST.case_hashes[c_name] = h end
+	if h == nil then return end
+
+	if ST.case_valid[c_name] ~= true then
+		local ok_v, v = pcall(vise.native.call, "STREAMING::IS_MODEL_VALID", "u64->b", h)
+		ST.case_valid[c_name] = (ok_v and v == true)
+		if not ST.case_valid[c_name] then
+			if not ST.case_warned[c_name] then
+				ST.case_warned[c_name] = true
+				FN.log("case model not found: " .. tostring(c_name))
+			end
+			if ST.case_ent ~= nil or ST.case_spawn_req > 0 then FN.cleanup_custom_case() end
+			return
+		end
+	end
+
+	if ST.case_ent ~= nil then
+		if ST.case_model == c_name and ST.case_stock_ent == hand_ent and FN.exists(ST.case_ent) then
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_VISIBLE", "h,b->", ST.case_ent, true)
+			return
+		end
+		FN.cleanup_custom_case()
+	end
+
+	local ok_ld, loaded = pcall(vise.native.call, "STREAMING::HAS_MODEL_LOADED", "u64->b", h)
+	if not (ok_ld and loaded == true) then
+		pcall(vise.native.call, "STREAMING::REQUEST_MODEL", "u64->", h)
+		return
+	end
+	ST.case_loaded_hash = h
+
+	if ST.case_spawn_req > 0 then
+		if ST.case_spawn_model ~= c_name then
+			table.insert(ST.pending_trash_reqs, { req = ST.case_spawn_req, age = 0.0 })
+			ST.case_spawn_req = 0; ST.case_spawn_model = nil
+			return
+		end
+		local ok_r, state, obj = pcall(vise.native.call, "VISE::_CREATE_RESULT", "u32->i32,h", ST.case_spawn_req)
+		if not ok_r then
+			table.insert(ST.pending_trash_reqs, { req = ST.case_spawn_req, age = 0.0 })
+			ST.case_spawn_req = 0; ST.case_spawn_model = nil
+			return
+		end
+		if state == 1 then return
+		elseif state == 2 and FN.exists(obj) then
+			pcall(vise.native.call, "VISE::_CREATE_RELEASE", "u32->b", ST.case_spawn_req)
+			ST.case_spawn_req = 0; ST.case_spawn_model = nil
+			local off = cfg.offset or { 0.0, 0.0, 0.0 }
+			local rot = cfg.rot or { 0.0, 0.0, 180.0 }
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", obj, false, false, false)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", obj, ped, true)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", ped, obj, true)
+			pcall(vise.native.call, "ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->",
+				obj, hand_ent, -1, off[1], off[2], off[3],
+				math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]),
+				false, false, false, false, 2)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_VISIBLE", "h,b->", obj, true)
+			ST.case_ent = obj; ST.case_model = c_name; ST.case_stock_ent = hand_ent
+		else
+			pcall(vise.native.call, "VISE::_CREATE_RELEASE", "u32->b", ST.case_spawn_req)
+			ST.case_spawn_req = 0; ST.case_spawn_model = nil
+		end
+		return
+	end
+
+	local ok_c, px, py, pz = pcall(vise.native.call, "ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
+	if not ok_c or type(px) ~= "number" then return end
+	local ok_q, req = pcall(vise.native.call, "VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32", h, px, py, pz + 0.5, false)
+	if ok_q and type(req) == "number" and req > 0 then
+		ST.case_spawn_req = req; ST.case_spawn_model = c_name
+	end
+end
+
 function FN.update_gameplay_hand_phone(ped)
 	local cfg = PhoneCatalog.find_phone(ST.equipped_id)
-	local hand_ent, _ = FN.find_hand_phone(ped)
+	local hand_ent, hand_model_s = FN.find_hand_phone(ped)
 	ST.stock_ent = hand_ent
+	FN.update_ip7p_case(ped, hand_ent, hand_model_s, cfg)
 
 	if cfg == nil or cfg.model == nil then
 		if ST.custom_ent ~= nil or ST.hidden_stock ~= nil or ST.spawn_req > 0 then
@@ -1045,7 +1278,8 @@ function FN.update_gameplay_hand_phone(ped)
 	end
 
 	if hand_ent == nil then
-		if ST.custom_ent ~= nil or ST.hidden_stock ~= nil or ST.spawn_req > 0 then FN.cleanup_custom_phone() end
+		-- Keep the equipped phone model pinned in streaming memory so drawing it is instant (zero bare-screen flash!).
+		if ST.custom_ent ~= nil or ST.hidden_stock ~= nil or ST.spawn_req > 0 then FN.cleanup_custom_phone(true) end
 		pcall(vise.native.call, "STREAMING::REQUEST_MODEL", "u64->", h)
 		return
 	end
@@ -1089,6 +1323,8 @@ function FN.update_gameplay_hand_phone(ped)
 			local off = cfg.offset or { 0.0, 0.0, 0.0 }
 			local rot = cfg.rot or { 0.0, 0.0, 180.0 }
 			pcall(vise.native.call, "ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", obj, false, false, false)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", obj, ped, true)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", ped, obj, true)
 			pcall(vise.native.call, "ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->",
 				obj, hand_ent, -1, off[1], off[2], off[3],
 				math.rad(rot[1]), math.rad(rot[2]), math.rad(rot[3]),
@@ -1291,8 +1527,9 @@ vise.on_tick(function(dt)
 	local in_native_cam = (ok_gc and gcam_rendering == false)
 
 	if ST.mode == "closed" then
+		local duck_on_now = (ViseDuck ~= nil and type(ViseDuck.is_active) == "function" and ViseDuck.is_active() == true)
 		-- Pure native [R] circular hold-to-fill prompt (0x0CEBE815) at all shops!
-		if ST.near_shop ~= nil and not in_native_cam then
+		if ST.near_shop ~= nil and not in_native_cam and not duck_on_now then
 			ST.hold_prompt_retry = ST.hold_prompt_retry - sdt
 			if ST.hold_prompt_id == 0 and ST.hold_prompt_retry <= 0.0 then
 				ST.hold_prompt_retry = 0.5
@@ -1308,14 +1545,44 @@ vise.on_tick(function(dt)
 			if ST.hold_prompt_id ~= 0 then FN.remove_hold_prompt() end
 		end
 
-		-- Normal gameplay in-hand smartphone & companion bottom dock
-		FN.update_gameplay_hand_phone(ped)
-		if S23Deck ~= nil then
+		local ok_cc, cc_act = pcall(vise.native.call, "MOBILE::_IS_CELL_CAM_ACTIVE_FOR_PED", "h->b", ped)
+		local ok_ps, p_st = pcall(vise.native.call, "MOBILE::_GET_MOBILE_PHONE_STATE_FOR_PED", "h->i32", ped)
+		-- Only hide the custom phone in TRUE camera mode (state 13 / _IS_CELL_CAM_ACTIVE / scripted cam).
+		-- Avoid tearing down the body on transient draw/stow states (5 / -1), which caused floating-screen flashes!
+		local raw_cam_active = (ok_cc and cc_act == true)
+			or in_native_cam
+			or (ok_ps and type(p_st) == "number" and p_st == 13)
+		if raw_cam_active then
+			ST.cam_hide_t = ST.cam_hide_t + sdt
+		else
+			ST.cam_hide_t = 0.0
+		end
+		local in_cell_cam = raw_cam_active and (in_native_cam or (ok_ps and p_st == 13) or ST.cam_hide_t >= 0.12)
+		if in_cell_cam then
+			-- Hide custom phone body & detach dual-RT companion screens cleanly while phone camera / native cam is active!
+			if ST.custom_ent ~= nil or ST.hidden_stock ~= nil or ST.spawn_req > 0 then
+				FN.cleanup_custom_phone(true)
+			end
+			if S23Deck ~= nil then
+				pcall(S23Deck.update, ped, nil, false, ST.cash, sdt, nil, nil, "oneui7")
+			end
+		else
+			-- Normal gameplay in-hand smartphone, companion bottom dock & Vise Duck mini-game
+			FN.update_gameplay_hand_phone(ped)
 			local eq_cfg = PhoneCatalog.find_phone(ST.equipped_id)
 			local deck_on = (eq_cfg ~= nil and eq_cfg.split_deck == true)
 			local deck_style = (eq_cfg ~= nil and eq_cfg.deck_style) or "oneui7"
-			local ok_dk, err_dk = pcall(S23Deck.update, ped, ST.stock_ent, deck_on, ST.cash, sdt, FN.read_pathset(BANK_HASH), FN.read_pathset(WALLET_HASH), deck_style)
-			if not ok_dk then FN.log("s23_deck error: " .. tostring(err_dk)) end
+			local shared_pics = (S23Deck ~= nil and type(S23Deck.get_shared_pics) == "function") and S23Deck.get_shared_pics() or nil
+			if ViseDuck ~= nil then
+				local ok_vd, err_vd = pcall(ViseDuck.update, ped, ST.stock_ent, nil, deck_on, ST.lang, sdt, shared_pics)
+				if not ok_vd then FN.log("vise_duck error: " .. tostring(err_vd)) end
+			end
+			local duck_info = (ViseDuck ~= nil and type(ViseDuck.get_deck_info) == "function") and ViseDuck.get_deck_info() or nil
+			local duck_cb = (ViseDuck ~= nil and type(ViseDuck.draw_to_current_rt) == "function") and ViseDuck.draw_to_current_rt or nil
+			if S23Deck ~= nil then
+				local ok_dk, err_dk = pcall(S23Deck.update, ped, ST.stock_ent, deck_on, ST.cash, sdt, FN.read_pathset(BANK_HASH), FN.read_pathset(WALLET_HASH), deck_style, duck_info, duck_cb)
+				if not ok_dk then FN.log("s23_deck error: " .. tostring(err_dk)) end
+			end
 		end
 
 	elseif ST.mode == "phones" then
@@ -1340,7 +1607,9 @@ vise.on_tick(function(dt)
 		local hTabL   = FN.native_action_held("tab_left")
 		local hTabR   = FN.native_action_held("tab_right")
 
-		-- W / S (and arrows / D-PAD) select smartphones in the vertical list!
+		-- W / S (and arrows / D-PAD) select items; Q / E switch PHONES <-> CASES (iPhone 7 Plus)!
+		local kQ     = FN.key_pressed(CFG.VK_Q)
+		local kE     = FN.key_pressed(CFG.VK_E)
 		local kW     = FN.key_pressed(CFG.VK_W)
 		local kS     = FN.key_pressed(CFG.VK_S)
 		local kUp    = FN.key_pressed(CFG.VK_UP)
@@ -1350,7 +1619,7 @@ vise.on_tick(function(dt)
 		local kSpin  = FN.key_pressed(CFG.VK_T)
 		local kOk    = FN.key_pressed(CFG.VK_ENTER) or FN.key_pressed(CFG.VK_SPACE)
 		local kEsc   = FN.key_pressed(CFG.VK_ESC) or FN.key_pressed(CFG.VK_BACK)
-		if kW or kS or kUp or kDown or kLeft or kRight or kSpin or kOk or kEsc then
+		if kQ or kE or kW or kS or kUp or kDown or kLeft or kRight or kSpin or kOk or kEsc then
 			ST.last_dev = "kb"
 		elseif vise.input ~= nil and type(vise.input.pad_just_pressed) == "function" then
 			for _, pb in ipairs({ "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "A", "B", "LB", "RB" }) do
@@ -1362,19 +1631,62 @@ vise.on_tick(function(dt)
 		if (nBack or kEsc) and ST.sim_grace_t <= 0.0 then
 			FN.exit_simulation()
 			return
+		elseif kQ or kE then
+			ST.shop_tab = (ST.shop_tab == "phones") and "cases" or "phones"
+			if ST.shop_tab == "cases" then
+				for i, c in ipairs(PhoneCatalog.ip7p_cases or {}) do
+					if c.id == ST.equipped_case_id then ST.case_sel = i; break end
+				end
+				ST.case_scroll = math.max(1, math.min(ST.case_sel - 2, math.max(1, #(PhoneCatalog.ip7p_cases or {}) - 6)))
+			end
+			FN.apply_preview_target()
 		elseif kW or kUp or kLeft or nUp or nLeft then
-			ST.sel = ST.sel - 1
-			if ST.sel < 1 then ST.sel = #PhoneCatalog.phones end
-			FN.apply_preview_target()
+			if ST.shop_tab == "cases" then
+				local cnt = #(PhoneCatalog.ip7p_cases or {})
+				if cnt > 0 then
+					ST.case_sel = ST.case_sel - 1
+					if ST.case_sel < 1 then ST.case_sel = cnt end
+					if ST.case_sel < ST.case_scroll then ST.case_scroll = ST.case_sel end
+					if ST.case_sel > ST.case_scroll + 6 then ST.case_scroll = math.max(1, ST.case_sel - 6) end
+					FN.apply_preview_target()
+				end
+			else
+				ST.sel = ST.sel - 1
+				if ST.sel < 1 then ST.sel = #PhoneCatalog.phones end
+				FN.apply_preview_target()
+			end
 		elseif kS or kDown or kRight or nDown or nRight then
-			ST.sel = ST.sel + 1
-			if ST.sel > #PhoneCatalog.phones then ST.sel = 1 end
-			FN.apply_preview_target()
+			if ST.shop_tab == "cases" then
+				local cnt = #(PhoneCatalog.ip7p_cases or {})
+				if cnt > 0 then
+					ST.case_sel = ST.case_sel + 1
+					if ST.case_sel > cnt then ST.case_sel = 1 end
+					if ST.case_sel < ST.case_scroll then ST.case_scroll = ST.case_sel end
+					if ST.case_sel > ST.case_scroll + 6 then ST.case_scroll = math.max(1, ST.case_sel - 6) end
+					FN.apply_preview_target()
+				end
+			else
+				ST.sel = ST.sel + 1
+				if ST.sel > #PhoneCatalog.phones then ST.sel = 1 end
+				FN.apply_preview_target()
+			end
 		elseif kSpin then
 			local auto_on = PhonePreview.toggle_auto()
 			FN.toast(FN.tr(auto_on and "toast_auto_on" or "toast_auto_off"), COL.cyan, 1400)
 		elseif (nAccept or kOk) and ST.sim_grace_t <= 0.0 then
-			FN.handle_confirm(ped)
+			if ST.shop_tab == "cases" then
+				local cc = (PhoneCatalog.ip7p_cases or {})[ST.case_sel]
+				if cc ~= nil then
+					ST.equipped_case_id = cc.id
+					ST.equipped_id = "stock" -- equipping a silicone case activates iPhone 7 Plus!
+					FN.save_storage()
+					FN.sync_label_profile(PhoneCatalog.find_phone("stock"))
+					local c_disp = (cc.id == "none") and FN.case_tr("case_none") or string.format(FN.case_tr("case_eq"), string.upper(cc.name))
+					FN.toast(c_disp, COL.green, 2000)
+				end
+			else
+				FN.handle_confirm(ped)
+			end
 		end
 
 		-- Mouse rotates & tilts the 3D phone directly! (3x smoother sensitivity; A/D & LB/RB remain fallback)
@@ -1461,9 +1773,13 @@ vise.ui.on_hud(function()
 
 	local row_h = 62
 	local row_gap = 7
-	local list_h = #PhoneCatalog.phones * (row_h + row_gap) - row_gap
-	local header_h = 70
-	local specs_h = 108
+	local in_cases = (ST.shop_tab == "cases")
+	local cases_list = PhoneCatalog.ip7p_cases or {}
+	local vis_rows = in_cases and math.min(7, #cases_list) or #PhoneCatalog.phones
+	local list_h = vis_rows * (row_h + row_gap) - row_gap
+	local tab_h = 34
+	local header_h = 64 + tab_h + 8
+	local specs_h = in_cases and 34 or 108
 	local btn_h = 40
 	local foot_h = 74
 	local ph = header_h + list_h + 18 + specs_h + 12 + btn_h + 18 + foot_h + 16
@@ -1474,14 +1790,94 @@ vise.ui.on_hud(function()
 	FN.rect(px, py, pw, ph, { 0.055, 0.062, 0.082, 0.86 }, 12)
 	FN.rect(px + 12, py, pw - 24, 3, { accent[1], accent[2], accent[3], 0.92 }, 2)
 
-	-- Header: Shop name + Localized title + subtle "Smartphones available" note
+	-- Header: Shop name + Localized title
 	FN.text(inner_x, py + 15, shop_up, COL.muted, FONT.small)
-	FN.text(inner_x, py + 33, FN.tr("title"), COL.white, FONT.title)
+	local hdr_title = in_cases and FN.case_tr("tab_cases") or FN.tr("title")
+	FN.text(inner_x, py + 33, hdr_title, COL.white, FONT.title)
 
-	-- Thin divider below header
+	-- Tab switcher: [Q] PHONES | CASES [E]
+	local tab_y = py + 62
+	local tab_w = math.floor((inner_w - 8) * 0.5)
+	for ti, tb in ipairs({
+		{ id = "phones", label = FN.case_tr("tab_phones") },
+		{ id = "cases",  label = FN.case_tr("tab_cases") },
+	}) do
+		local tx = inner_x + (ti - 1) * (tab_w + 8)
+		local active_tb = (ST.shop_tab == tb.id)
+		FN.rect(tx, tab_y, tab_w, 28, active_tb and { 0.95, 0.96, 0.98, 0.95 } or { 1.0, 1.0, 1.0, 0.07 }, 6)
+		local tcol = active_tb and COL.key_ink or COL.muted
+		local tlw, tlh = vise.ui.measure_text(tb.label, FONT.small)
+		vise.ui.draw_text(tx + (tab_w - tlw) * 0.5, tab_y + (28 - tlh) * 0.5, tb.label, tcol[1], tcol[2], tcol[3], tcol[4], FONT.small)
+	end
+
+	-- Thin divider below tabs
 	local cur_y = py + header_h - 4
 	FN.rect(inner_x, cur_y, inner_w, 1, { 1.0, 1.0, 1.0, 0.12 }, 0)
 	cur_y = cur_y + 10
+
+	if in_cases then
+		-- Scrollable 16-entry silicone case list (00. No Case + 15 silicone designs!)
+		local start_i = math.max(1, math.min(ST.case_scroll or 1, math.max(1, #cases_list - vis_rows + 1)))
+		for slot = 1, vis_rows do
+			local i = start_i + slot - 1
+			local c = cases_list[i]
+			if c == nil then break end
+			local ry = cur_y + (slot - 1) * (row_h + row_gap)
+			local is_sel = (i == ST.case_sel)
+			local is_eq  = (ST.equipped_case_id == c.id)
+			local swc    = c.swatch or { 0.45, 0.48, 0.54 }
+			if is_sel then
+				FN.rect(inner_x - 1, ry - 1, inner_w + 2, row_h + 2, { swc[1], swc[2], swc[3], 0.95 }, 9)
+				FN.rect(inner_x, ry, inner_w, row_h, { 0.13, 0.15, 0.20, 0.94 }, 8)
+			else
+				FN.rect(inner_x, ry, inner_w, row_h, { 1.0, 1.0, 1.0, 0.045 }, 8)
+			end
+			local sw = 44
+			local sx, sy = inner_x + 9, ry + (row_h - sw) * 0.5
+			FN.rect(sx - 1, sy - 1, sw + 2, sw + 2, is_sel and COL.border_on or COL.border_of, 7)
+			FN.rect(sx, sy, sw, sw, { swc[1], swc[2], swc[3], 1.0 }, 6)
+			FN.rect(sx, sy, sw, sw * 0.42, { 1.0, 1.0, 1.0, 0.16 }, 4)
+			if is_eq then
+				FN.rect(sx + sw - 16, sy + sw - 16, 15, 15, { 0.96, 0.97, 0.99, 0.96 }, 3)
+				FN.draw_check(sx + sw - 8, sy + sw - 8, COL.key_ink)
+			end
+			local tx = sx + sw + 11
+			local cname = (c.id == "none") and FN.case_tr("no_case") or c.name
+			FN.text(tx, ry + 13, FN.trunc(cname, 20), COL.white, FONT.body)
+			local csub = (c.id == "none") and "iPhone 7 Plus" or string.format("#%02d · Silicone", i - 1)
+			FN.text(tx, ry + 34, csub, COL.muted, FONT.small)
+			local tag_txt = is_eq and FN.tr("active_upper") or string.format("%d/%d", i, #cases_list)
+			local tag_col = is_eq and COL.green or COL.muted
+			local tw = vise.ui.measure_text(tag_txt, FONT.small)
+			FN.text(inner_x + inner_w - tw - 11, ry + 23, tag_txt, tag_col, FONT.small)
+		end
+
+		cur_y = cur_y + list_h + 12
+		FN.rect(inner_x, cur_y, inner_w, 1, { 1.0, 1.0, 1.0, 0.12 }, 0)
+		cur_y = cur_y + 10
+		FN.text(inner_x, cur_y, FN.case_tr("cases_sub"), COL.muted, FONT.small)
+		cur_y = cur_y + 24
+
+		local sel_c = cases_list[ST.case_sel]
+		local is_eq_c = (sel_c ~= nil and ST.equipped_case_id == sel_c.id)
+		local btn_bg = is_eq_c and { 0.16, 0.42, 0.28, 0.90 } or { 0.14, 0.36, 0.46, 0.92 }
+		local btn_ink = is_eq_c and COL.green or COL.cyan
+		local btn_txt = is_eq_c and FN.tr("active_upper") or string.format("[%s]  %s", pad and "A" or "ENTER", FN.tr("equip"))
+		FN.rect(inner_x, cur_y, inner_w, btn_h, btn_bg, 8)
+		local btw, bth = vise.ui.measure_text(btn_txt, FONT.body)
+		vise.ui.draw_text(inner_x + (inner_w - btw) * 0.5, cur_y + (btn_h - bth) * 0.5,
+			btn_txt, btn_ink[1], btn_ink[2], btn_ink[3], btn_ink[4], FONT.body)
+
+		cur_y = cur_y + btn_h + 14
+		FN.rect(inner_x, cur_y, inner_w, 1, { 1.0, 1.0, 1.0, 0.12 }, 0)
+		cur_y = cur_y + 18
+		local col2_x = inner_x + math.floor(inner_w * 0.52)
+		FN.draw_key_cell(inner_x, cur_y,      "Q/E",                      FN.case_tr("tab_phones"))
+		FN.draw_key_cell(col2_x,  cur_y,      pad and "LB/RB" or "MOUSE", FN.tr("spin"))
+		FN.draw_key_cell(inner_x, cur_y + 28, "T",                        FN.tr("auto_btn"))
+		FN.draw_key_cell(col2_x,  cur_y + 28, pad and "B" or "ESC",       FN.tr("exit"))
+		return
+	end
 
 	-- Vertical phone cards list
 	for i, p in ipairs(PhoneCatalog.phones) do
@@ -1591,7 +1987,7 @@ vise.ui.on_hud(function()
 	FN.rect(inner_x, cur_y, inner_w, 1, { 1.0, 1.0, 1.0, 0.12 }, 0)
 	cur_y = cur_y + 18
 	local col2_x = inner_x + math.floor(inner_w * 0.52)
-	FN.draw_key_cell(inner_x, cur_y,      pad and "D-PAD" or "W/S",   FN.tr("model"))
+	FN.draw_key_cell(inner_x, cur_y,      "Q/E",                      FN.case_tr("tab_cases"))
 	FN.draw_key_cell(col2_x,  cur_y,      pad and "LB/RB" or "MOUSE", FN.tr("spin"))
 	FN.draw_key_cell(inner_x, cur_y + 28, "T",                        FN.tr("auto_btn"))
 	FN.draw_key_cell(col2_x,  cur_y + 28, pad and "B" or "ESC",       FN.tr("exit"))
@@ -1614,6 +2010,7 @@ vise.on_unload(function(reason)
 	FN.set_player_locked(nil, false)
 	FN.stop_sim_camera()
 	PhonePreview.force_purge_now()
+	if ViseDuck ~= nil then pcall(ViseDuck.cleanup) end
 	if S23Deck ~= nil then pcall(S23Deck.cleanup) end
 	FN.cleanup_custom_phone()
 end)

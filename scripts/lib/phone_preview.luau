@@ -24,6 +24,14 @@ local ST = {
 	loaded_hash = nil,
 	status = "idle",
 
+	-- Optional lockstep 3D case overlay (exclusively for iPhone 7 Plus preview!)
+	case_ent = nil,
+	case_hash = nil,
+	case_spawn_req = 0,
+	case_spawn_hash = nil,
+	case_loaded_hash = nil,
+	case_valid = false,
+
 	-- Bulletproof drain queues so ZERO ghost phones ever linger in the world!
 	pending_trash_reqs = {}, -- { { req = u32, age = number } }
 	trash_ents = {},         -- { { h = string, tries = number } }
@@ -143,7 +151,29 @@ local function clamp(v, lo, hi)
 	return v
 end
 
+local function queue_case_trash_req()
+	if ST.case_spawn_req ~= nil and ST.case_spawn_req > 0 then
+		table.insert(ST.pending_trash_reqs, { req = ST.case_spawn_req, age = 0.0 })
+	end
+	ST.case_spawn_req = 0
+	ST.case_spawn_hash = nil
+end
+
+local function destroy_case_ent()
+	queue_case_trash_req()
+	if ST.case_ent ~= nil then
+		local old = ST.case_ent
+		ST.case_ent = nil
+		queue_delete_ent(old)
+	end
+	if ST.case_loaded_hash ~= nil then
+		pcall(vise.native.call, "STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", ST.case_loaded_hash)
+		ST.case_loaded_hash = nil
+	end
+end
+
 local function destroy_ent()
+	destroy_case_ent()
 	queue_trash_req()
 	if ST.ent ~= nil then
 		local old = ST.ent
@@ -215,6 +245,21 @@ function Preview.set_target(phone_cfg, resolved_hash, is_valid)
 	else
 		ST.status = "loading"
 	end
+end
+
+function Preview.set_case(case_hash, is_valid)
+	if not ST.active or case_hash == nil or not is_valid then
+		ST.case_hash = nil
+		ST.case_valid = false
+		destroy_case_ent()
+		return
+	end
+	if ST.case_hash == case_hash and ST.case_valid then
+		return
+	end
+	destroy_case_ent()
+	ST.case_hash = case_hash
+	ST.case_valid = true
 end
 
 function Preview.flip()
@@ -370,6 +415,52 @@ function Preview.update(ped, dt, input)
 		end
 	else
 		pcall(vise.native.call, "ENTITY::SET_ENTITY_HEADING", "h,f32->", ST.ent, ent_rz)
+	end
+
+	-- Optional lockstep silicone case overlay (rotates & moves identically with ST.ent!)
+	if ST.case_hash ~= nil and ST.case_valid then
+		if ST.case_ent == nil or not exists(ST.case_ent) then
+			local ch = ST.case_hash
+			local ok_cld, cloaded = pcall(vise.native.call, "STREAMING::HAS_MODEL_LOADED", "u64->b", ch)
+			if not (ok_cld and cloaded == true) then
+				pcall(vise.native.call, "STREAMING::REQUEST_MODEL", "u64->", ch)
+			elseif ST.case_spawn_req > 0 then
+				if ST.case_spawn_hash ~= ch then
+					queue_case_trash_req()
+				else
+					local ok_cr, cstate, cobj = pcall(vise.native.call, "VISE::_CREATE_RESULT", "u32->i32,h", ST.case_spawn_req)
+					if not ok_cr then
+						queue_case_trash_req()
+					elseif cstate == 2 and exists(cobj) then
+						pcall(vise.native.call, "VISE::_CREATE_RELEASE", "u32->b", ST.case_spawn_req)
+						ST.case_spawn_req = 0; ST.case_spawn_hash = nil
+						pcall(vise.native.call, "ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", cobj, false, false, false)
+						pcall(vise.native.call, "ENTITY::FREEZE_ENTITY_POSITION", "h,b->", cobj, true)
+						pcall(vise.native.call, "ENTITY::SET_ENTITY_ALPHA", "h,i32,b->", cobj, 255, false)
+						pcall(vise.native.call, "ENTITY::SET_ENTITY_VISIBLE", "h,b->", cobj, true)
+						ST.case_ent = cobj
+						ST.case_loaded_hash = ch
+					elseif cstate ~= 1 then
+						pcall(vise.native.call, "VISE::_CREATE_RELEASE", "u32->b", ST.case_spawn_req)
+						ST.case_spawn_req = 0; ST.case_spawn_hash = nil
+					end
+				end
+			else
+				local ok_cq, creq = pcall(vise.native.call, "VISE::_CREATE_OBJECT_TRACKED", "u64,v3,b->u32", ch, px, py, pz, false)
+				if ok_cq and type(creq) == "number" and creq > 0 then
+					ST.case_spawn_req = creq; ST.case_spawn_hash = ch
+				end
+			end
+		end
+		if ST.case_ent ~= nil and exists(ST.case_ent) then
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b,f32->", ST.case_ent, px, py, pz, false, false, false, 0.0)
+			pcall(vise.native.call, "ENTITY::SET_ENTITY_VISIBLE", "h,b->", ST.case_ent, true)
+			if ST.use_rot_native then
+				pcall(vise.native.call, "ENTITY::SET_ENTITY_ROTATION", "h,v3,i32,b->", ST.case_ent, ent_rx, ent_ry, ent_rz, ROT_ORDER_ZYX, true)
+			else
+				pcall(vise.native.call, "ENTITY::SET_ENTITY_HEADING", "h,f32->", ST.case_ent, ent_rz)
+			end
+		end
 	end
 
 	-- 3-point studio lighting

@@ -1,71 +1,113 @@
-# Vice Mobile — Multi-Smartphone Store & Custom UI
+# Vice Mobile — Multi-Smartphone Store, Cases & Custom UI
 
 ![Vice Mobile Cover](cover.jpg)
 
 **Author:** Ziggra4 (`ziggra4-ops`)  
-**Version:** `1.0.5`  
-**Platform:** GTA VI (build `1.0.2.1`) · **VISE** (`v1.2.1+` with `vise-textures.asi`)  
-**Type:** Multi-Smartphone 3D Models, PBR Textures & Isolated Storefront Simulation Mod
+**Version:** `1.5`  
+**Platform:** GTA VI (build `1.0.2.1`) · **VISE** (`v1.2.2+` recommended, `vise-textures.asi`)  
+**Type:** Multi-Smartphone 3D Models, PBR Textures, Silicone Cases, NPC Phones, Minigame & Storefront Simulation Mod
 
 ---
 
 ## Preview
 
-| iPhone 7 Plus (Silver) — Storefront | Galaxy S23 Ultra (Burgundy) — Storefront | Pixel 8 Pro (Obsidian) — Storefront |
+| HTC One M7 — In-Hand (`I18` Bezels & Pure Glass) | HTC One M7 — Rear (`beatsaudio` & Sapphire Lens) | Pixel 8 Pro — 3D Recessed Visor |
 |---|---|---|
-| ![iPhone 7 Plus Storefront](screenshots/01_store_iphone7p.jpg) | ![Galaxy S23 Ultra Storefront](screenshots/02_store_s23_ultra.jpg) | ![Pixel 8 Pro Storefront](screenshots/03_store_pixel8pro.jpg) |
+| ![HTC One M7 In-Hand](screenshots/01_hand_htc_m7.jpg) | ![HTC One M7 Rear](screenshots/02_store_htc_m7.jpg) | ![Pixel 8 Pro Rear](screenshots/03_store_pixel8pro.jpg) |
 
-| Pixel 8 Pro — Material You Dock | Galaxy S23 Ultra — One UI 7 Dock | iPhone 7 Plus — White Glass & iOS Style |
+| Galaxy S23 Ultra — 3D 5-Camera Array | iPhone 7 Plus — 3D Dual 12MP | 15 Silicone Cases — `[Q/E] Cases` Tab |
 |---|---|---|
-| ![Pixel 8 Pro In-Hand](screenshots/04_hand_pixel8pro.jpg) | ![Galaxy S23 Ultra In-Hand](screenshots/05_hand_s23_ultra.jpg) | ![iPhone 7 Plus In-Hand](screenshots/06_hand_iphone7p.jpg) |
+| ![Galaxy S23 Ultra Rear](screenshots/04_store_s23_ultra.jpg) | ![iPhone 7 Plus Rear](screenshots/05_store_iphone7p.jpg) | ![Silicone Cases Storefront](screenshots/06_store_cases.jpg) |
 
-### Map Integration
-Matching native pastel-pink store markers with a crisp dark smartphone icon placed at every electronics & pawn shop purchase point:
-
-![Vice Mobile Map Icons](screenshots/07_map_icons.jpg)
+| Vise Duck Minigame (16:9 + Top Score Bar) | Map Integration (12 Stores + Filter Row) |
+|---|---|
+| ![Vise Duck Minigame](screenshots/07_vise_duck.jpg) | ![Vice Mobile Map Icons](screenshots/08_map_icons.jpg) |
 
 ---
 
 ## Overview
 
-**Vice Mobile** replaces GTA VI's single stock phone with a full **multi-smartphone system** and an **isolated first-person 3D storefront simulation**. Walk into any electronics or pawn shop in Vice City, hold **`R`** next to the headphones display, inspect phones from every angle in real 3D, buy them with your in-game money, and switch between them **instantly with no restart required**.
+**Vice Mobile** replaces GTA VI's single stock phone with a full **multi-smartphone ecosystem**, an **isolated first-person 3D storefront simulation**, **15 soft-touch silicone cases** for the iPhone 7 Plus, **real 3D recessed parallax rear cameras**, **custom OS bottom docks**, the built-in **Vise Duck** arcade minigame, and **diverse smartphones carried by Vice City NPCs**.
 
-Every smartphone comes with custom **3D geometry**, full **2K PBR textures** (BaseColor, Normal, Metallic/Roughness/AO ORM, and flat optical glass normal maps with zero donor-text artifacts), **device-specific OS app labels**, and custom **live bottom docks** tailored to each brand's design language.
+Walk into any of the **12 electronics & pawn shops**, hold **`R`** beside the headphones display, inspect phones and cases from every angle in real 3D, buy them with in-game cash, and hot-swap them **instantly with no restart required**.
 
 ---
 
-## Included Smartphones (v1.0.0)
+## Included Smartphones
 
-| Model | Finish | Price | Screen & Body | UI / Dock |
+| Model | Finish | Price | Screen, Body & Cameras | UI / Dock |
 |---|---|---|---|---|
-| **Apple iPhone 7 Plus** | Silver | **Free (Default)** | 5.5" Retina HD · Pure ceramic-white 4-side glass bezel, Touch ID ring, FaceTime HD cam, Dual 12MP Wide + Telephoto, U-shaped antenna bands, Apple logo | Live stock screen + **iOS Style** labels (`Apple Pay`, `iMessage`) |
-| **Samsung Galaxy S23 Ultra** | Burgundy Titanium | **$1,199** | 6.8" 19.0:9 AMOLED · Razor-sharp corners, 5-module rear camera array, matte burgundy glass with Samsung logo & decals | **One UI 7** dual-RT dock (live weather, bank/cash balance, HP/armor/pulse ring, nav bar) + **87 One UI themed textures** |
-| **Google Pixel 8 Pro** | Obsidian Black | **$999** | 6.7" Super Actua OLED · Slim rounded bezels, signature horizontal aluminum camera visor & `G` logo | **Pixel UI / Material You** expressive pebble, scallop & clover widgets + seamless extended wallpapers |
+| **Apple iPhone 7 Plus** | Silver | **Free (Default)** | 5.5" Retina HD · Ceramic-white bezel, Touch ID ring, FaceTime HD cam, **3D Dual 12MP Wide + Telephoto** behind sapphire glass, U-shaped antenna bands, Apple logo, **15 silicone cases** | Live stock screen + **iOS Style** labels (`Apple Pay`, `iMessage`) |
+| **Samsung Galaxy S23 Ultra** | Burgundy Titanium | **$1,199** | 6.8" 19.0:9 AMOLED · **3D 5-module recessed rear camera array**, matte burgundy glass with Samsung logo & decals | **One UI 7** dual-RT dock (weather, bank/cash balance, HP/armor/pulse ring, nav bar) + **87 One UI themed textures** |
+| **Google Pixel 8 Pro** | Obsidian Black | **$999** | 6.7" Super Actua OLED · Signature horizontal polished aluminum visor with **3D recessed 5x Periscope, UW & Main lenses**, temp sensor & flash, `G` logo | **Pixel UI / Material You** expressive pebble, scallop & clover widgets + seamless extended wallpapers |
+| **HTC One M7** *(NEW in v1.5)* | Silver | **$599** | 4.7" Super LCD3 · Clean original unibody aluminum chassis, natural BoomSound grilles, `< htc ⌂` capacitive chin, **`beatsaudio`** rear logo, **pure physical dielectric glass** (zero fake diagonal streaks), UltraPixel camera + LED flash | Live stock screen + Android / One UI labels |
 
-> **Ready Catalog Slots:** `iPhone 18 Pro (Slot)` and `Galaxy Z Flip (Slot)` are already listed in the storefront UI as `SOON` placeholders for upcoming updates.
-
----
-
-## Features
-
-- **Isolated First-Person 3D Storefront Simulation:**
-  - Triggered exclusively by holding the native circular **`[R]`** prompt (`0x0CEBE815`) inside shops — **zero interference** with the vanilla **`[F]`** headphones menu.
-  - Dedicated scripted inspection camera inside the store (your playable phone is blocked during preview so stock prompts never leak in).
-  - Smoothly isolates the player while browsing and restores exact position/visibility/collision cleanly on exit.
-  - Sleek vertical right-side frosted-glass panel showing swatches, `ACTIVE` / `OWNED` / `SOON` badges, device specs, and live wallet/bank balance.
-- **Instant Hot-Swap (No Restart):** Purchase or equip any unlocked smartphone directly in the shop — the 3D model, screen dock, and app labels update immediately in your hand.
-- **True Seamless Extended Wallpapers:** Both `One UI 7` and `Pixel UI` bottom docks extend supported wallpapers smoothly below the main screen (falling back cleanly to dark gray for custom user wallpapers).
-- **Zero Donor Glass Artifacts:** Custom flat `1024×1024` BC5 optical glass normal map (`phone_glass_flat_normal.dgtex`) removes the embossed text reflections inherited from the donor prop across all three phones.
-- **Custom Map Icons & Dedicated Filter Row:** Pastel-pink rounded-square store blips (`blip_style_store_electronics`) positioned right beside the headphones display in all **12** shops, with a dedicated pause-map filter row (`Smartphones`), individual store names, distance-aware visibility (`45 m / 55 m` on minimap, `10 m / 12 m` 3D marker, hides cleanly when zoomed out on pause map), and full cleanup on unload.
-- **Automatic Multi-Language Localization:** Automatically detects GTA VI's active language via its JOAAT32 ISO hash and translates the entire storefront UI, prompts, and map tooltips into **English, French, German, Italian, Spanish (EU/MX), Portuguese (PT/BR), Polish, Russian, Ukrainian, Korean, Japanese, Simplified Chinese, and Traditional Chinese**.
-- **Permanent Saves:** Purchased models, currently equipped phone, and custom shop coordinates persist across sessions via `vise.storage`.
-- **Safe Unload & Cleanup:** Automatically purges preview entities, restores the camera and player, and removes prompts/blips on reload or unload (zero floating ghost phones).
+> **Ready Catalog Slots:** `iPhone 18 Pro (Slot)` and `Galaxy Z Flip (Slot)` remain listed as `SOON` placeholders for future updates.
 
 ---
 
-## Shop Locations
+## What's New in `v1.5`
 
-Available at **all 12 electronics & pawn shops** across Vice City (calibrated right beside the headphones/cases display):
+### Added
+- **HTC One M7 (`Silver`, $599):** Brand-new 3D smartphone with custom PBR textures (`BaseColor`, `Normal`, `ORM`), natural aluminum BoomSound grilles, clean `< htc ⌂` chin bezel framing full clock & weather, `beatsaudio` rear emblem, and **pure physical dielectric glass** that reflects the real GTA VI world with no painted diagonal streaks.
+- **Real 3D Recessed Parallax Rear Cameras:** Upgraded **Galaxy S23 Ultra**, **Pixel 8 Pro**, and **iPhone 7 Plus** with smooth shared-vertex parabolic optical bowls, matte-black inner lens barrels, periscope prism tunnels, and flush sapphire glass covers.
+- **15 Soft-Touch Silicone Cases (iPhone 7 Plus Exclusive):** 7 classic solid colors + 8 abstract/gradient art designs (`Midnight Black`, `Chalk White`, `Product RED`, `Ocean Blue`, `Sage Green`, `Flamingo Pink`, `Sunshine Yellow`, `Vice Sunset`, `Cyber Waves`, `Liquid Marble`, `Pastel Aurora`, `Retro Memphis`, `Electric Acid`, `Terracotta Boho`, `Ocean Ripples`) selectable directly inside the new **`[Q / E] → Cases`** tab with live 3D spin preview (cases automatically disabled for all other phones).
+- **Diverse Vice City NPC Smartphones (`01a..07a`):** All 7 common NPC phone props now use real Vice Mobile 3D models & cases natively (zero Luau overhead or entity scanning!):
+  - `prop_am_smartphone_01a.zft` → Galaxy S23 Ultra (Burgundy)
+  - `prop_am_smartphone_02a.zft` → Pixel 8 Pro (Obsidian Black)
+  - `prop_am_smartphone_03a.zft` → iPhone 7 Plus (Silver)
+  - `prop_am_smartphone_04a.zft` → HTC One M7 (Silver)
+  - `prop_am_smartphone_05a.zft` → iPhone 7 Plus + Case `#03` (Product RED)
+  - `prop_am_smartphone_06a.zft` → iPhone 7 Plus + Case `#08` (Vice Sunset)
+  - `prop_am_smartphone_07a.zft` → iPhone 7 Plus + Case `#11` (Pastel Aurora)
+- **Vise Duck Minigame:** Built-in Vice City–themed Flappy Bird arcade game right inside the phone — 16:9 layout, multi-frame wing-flap duck animation, seamless ocean continuation on dual-RT phones with live top score bar, INI persistent high score, 8-bit synthwave chiptune theme + SFX, full input isolation while playing, and localized text.
+
+### Fixed
+- **Collision & Map-Clipping Fix (Issue `#1`):** Added bidirectional `ENTITY::SET_ENTITY_NO_COLLISION_ENTITY` on attached phones, silicone cases, and dual-RT screen overlays, plus a `+0.05 m` Z-lift when restoring player collision after exiting the shop.
+- **Double Burgundy S23 Ultra Fix:** `S23Deck` now spawns a dedicated `prop_am_smartphone_01a_prologue.zft` screen-only overlay instead of `prop_am_smartphone_01a`, eliminating overlapping phone bodies behind S23 Ultra and Pixel 8 Pro.
+- **HTC One M7 Transparent Screen Fix:** Added a standalone unshared obsidian-black screen backing (`Y = +0.50 mm`, behind the live screen plane) so the 3D shop preview renders a solid black Super LCD3 display with no see-through hole, while keeping the `< htc ⌂` chin 100% flat and unwarped.
+- **Bare Floating Screen Flash & Camera Mode Fix:** Equipped phones/cases stay pinned in streaming memory (preventing bare-screen flashes on draw/stow), and hiding is debounced to active camera mode only (`p_st == 13` / `_IS_CELL_CAM_ACTIVE`).
+- **VISE `1.2.2` Compatibility:** All 6 `.luau` scripts pass the `VISE 1.2.2` validator with `0 error(s), 0 warning(s)`. Updating to **VISE `1.2.2+`** raises the `.dgtex` cap from `1 GiB` to `2 GiB` and enables early texture hooking for much more reliable startup textures.
+
+---
+
+## Known Issues
+
+1. **Some NPCs may still hold a bare screen (`prop_am_smartphone_01a_case_01a`):** A small subset of NPCs spawn with the exact same `case_01a` prop that the player holds. Because GTA VI `1.0.2.1` lacks `ENTITY::SET_ENTITY_ALPHA` and `ENTITY::SET_ENTITY_VISIBLE(parent, false)` also hides attached child objects, `prop_am_smartphone_01a_case_01a.zft` must remain screen-only to avoid a second phone sticking out behind the player's equipped device.
+2. **Gray/untextured phone on very first launch (older VISE):** On first install (especially on VISE `< 1.2.2` or large texture packs near `1 GiB`), custom textures may occasionally fail to load until you restart the game once. After restarting, textures load consistently — updating to **VISE `1.2.2+`** is strongly recommended.
+3. **Playing as Jason without a case (`01a`):** Because `prop_am_smartphone_01a.zft` now carries the NPC Galaxy S23 Ultra chassis, if you switch to a character holding bare `01a` (instead of `case_01a`), that Burgundy chassis can peek out behind other models. Equipping a phone case slot (using `case_01a`) keeps all 4 models clean.
+4. **Silicone cases use Vice Mobile's own menu:** Cases are selected in `[R] → [Q / E] → Cases` (iPhone 7 Plus only). GTA VI's native case shop keeps its tint index stuck on one preset and is intentionally replaced by the custom 3D tab.
+5. **Minor angle/lighting nuances:** Under direct sunlight some silicone cases may show a slightly satin sheen; extreme camera tilt on HTC One M7 may show slight edge parallax due to the fixed stock screen plane.
+
+---
+
+## Controls
+
+### Storefront Preview
+| Action | Keyboard / Mouse | Controller |
+|---|---|---|
+| Open Smartphone Store *(hold inside shop)* | Hold **`R`** | Hold prompt button |
+| Switch tab (`Phones` / `Cases`) | **`Q` / `E`** | — |
+| Switch phone / case | **`W` / `S`** | **`D-Pad`** |
+| Rotate phone 360° freely | **`Mouse`** *(move)* | **`LB` / `RB`** |
+| Toggle auto-spin | **`T`** | — |
+| Buy / Equip phone or case | **`Enter`** | **`A` / Cross** |
+| Exit storefront | **`Esc`** | **`B` / Circle** |
+
+### Vise Duck Minigame
+| Action | Key |
+|---|---|
+| Flap / Jump | **`Space`** / **`W`** |
+| Back / Menu | **`Ctrl`** |
+
+### In-Hand Extra
+| Action | Key |
+|---|---|
+| Cycle bottom wallpaper continuation *(S23 Ultra / Pixel 8 Pro)* | **`Alt + W`** |
+
+---
+
+## Shop Locations (12 Stores)
 
 1. **Electric Boulevard** *(Electronics)* — `-383.68, 1560.87, 3.05`
 2. **Cell Phone Zone** *(Electronics)* — `-734.93, 893.53, 3.57`
@@ -80,117 +122,49 @@ Available at **all 12 electronics & pawn shops** across Vice City (calibrated ri
 11. **Palm Coast Mobile** *(Electronics)* — `1572.73, 522.46, 3.45`
 12. **Northside Electronics** *(Electronics)* — `-1314.02, 2904.19, 11.36`
 
-> **Custom Shop Spots (Modder Hotkey):** Stand anywhere and press **`Shift + I`** to pin an extra Vice Mobile storefront spot permanently.
-
----
-
-## Controls (Storefront Preview)
-
-| Action | Keyboard / Mouse | Controller |
-|---|---|---|
-| Open Smartphone Store *(hold inside shop)* | Hold **`R`** | Hold prompt button |
-| Switch smartphone model | **`W` / `S`** | **`D-Pad`** |
-| Rotate phone 360° freely | **`Mouse`** *(move)* | **`LB` / `RB`** |
-| Toggle auto-spin | **`T`** | — |
-| Buy / Equip phone | **`Enter`** | **`A` / Cross** |
-| Exit storefront | **`Esc`** | **`B` / Circle** |
-
 ---
 
 ## Requirements
 
 - **GTA VI** (PC build `1.0.2.1`)
-- **VISE** (`v1.2.1+`) with Luau scripting enabled and `vise-textures.asi` installed
+- **VISE** (`v1.2.2+` strongly recommended) with Luau scripting enabled and `vise-textures.asi` installed
 
 ---
 
 ## Installation
 
-1. **Close the game completely** before installing.
-2. Download the latest release zip from the **Releases** page (or clone/download this repository).
-3. Copy the **`scripts`** and **`mods`** folders directly into your GTA VI / VISE root directory (e.g. `D:\vodka-continued-win64\`), merging folders if prompted:
+1. **Close the game completely** before installing or updating.
+2. **Remove any older conflicting `real-iphone` smartphone `.zft` files** if you already have another phone chassis mod installed in `mods/stream/` (so only one copy of `prop_am_smartphone_*.zft` is active).
+3. Download **`ViceMobile-v1.5.zip`** from the **Releases** page (or clone this repository).
+4. Copy the **`scripts`** and **`mods`** folders into your GTA VI / VISE root directory (e.g. `D:\vodka-continued-win64\`), merging folders if prompted:
    ```text
    <GTA VI folder>\
    ├── scripts\
    │   ├── phone_shop.luau
    │   ├── phone_shop_icon_glyph.png
    │   ├── lib\
+   │   │   ├── ober_glyphs.luau
    │   │   ├── phone_catalog.luau
    │   │   ├── phone_preview.luau
    │   │   ├── phone_shop_i18n.luau
    │   │   ├── s23_deck.luau
-   │   │   └── ober_glyphs.luau
-   │   └── media\
-   │       ├── px_shape_*.png
-   │       ├── s23_wp_ext_*.png
-   │       └── ober_*.png
+   │   │   └── vise_duck.luau
+   │   └── media\                (UI shapes, extended wallpapers, Vise Duck assets)
    └── mods\
        ├── stream\
-       │   ├── addon\
-       │   │   ├── iphone_7_plus.{zdr,ztyp}
-       │   │   ├── pixel_8_pro.{zdr,ztyp}
-       │   │   └── s23_ultra.{zdr,ztyp}
-       │   └── vice_mobile\
-       │       ├── prop_am_smartphone_01a.zft          (screen-only base mesh)
-       │       └── prop_am_smartphone_01a_case_01a.zft (screen-only case override)
+       │   ├── addon\            (s23_ultra, pixel_8_pro, iphone_7_plus, htc_m7, ip7p_case_01..15)
+       │   └── vice_mobile\      (prop_am_smartphone_01a..07a, _case_01a, _prologue .zft)
        └── textures\
-           ├── phone_shop\   (16 PBR & flat-glass .dgtex files)
-           └── s23_oneui\    (87 One UI themed icon & wallpaper .dgtex files)
+           ├── phone_shop\       (38 PBR .dgtex files)
+           └── s23_oneui\        (One UI 7 themed textures)
    ```
-4. Launch the game and visit any electronics or pawn shop (marked with the pink smartphone icon on your map).
-
-> [!IMPORTANT]
-> **What's New in v1.0.5:**
-> - **Doubled shop coverage (6 → 12 stores):** Re-pinned `Cell Phone Zone`, `Easy Electronics`, `Gadget Jim's Electronics`, and `Pawn Stash` directly beside the headphones/cases display (no more clipping into pawn-shop bags or boxes!) and added **6 new electronics shops** (`Bayfront Tech`, `Downtown Mobile`, `Metro Wireless`, `Ocean Drive Tech`, `Palm Coast Mobile`, `Northside Electronics`).
-> - **Real store map blip behavior:** Switched from waypoint priority (`0x85C4987B`) to native `blip_style_store_electronics` (`0xF722E126`) so icons no longer clamp to the minimap edge or clutter the zoomed-out pause map.
-> - **Smart distance visibility:** Minimap icon appears within `45 m` (hides beyond `55 m`); floating 3D world marker appears only within `10 m` (hides beyond `12 m`).
-> - **Pause-map filter row:** Added a dedicated `Smartphones` filter row on the left rail (matching native white glyph, Title Case localized across all 13 languages) with individual shop names instead of repeated uppercase labels.
-> - **Clean unload & removal:** Unloading or removing the mod now strips all map blips (with direct `MAP::REMOVE_BLIP` fallback), styles, filter row, and sprites cleanly.
-> - **Code cleanup:** Removed a duplicate `native_action_pressed` definition so keyboard arrow presses never wrongly switch HUD prompts to gamepad mode.
-
-> [!IMPORTANT]
-> **v1.0.1 Hotfix (included):** Fixed double/glitched phone in hand by bundling `mods/stream/vice_mobile/prop_am_smartphone_01a.zft` and `prop_am_smartphone_01a_case_01a.zft`. If you have another phone chassis mod installed, make sure it does not overwrite those two `.zft` files.
-
-> [!IMPORTANT]
-> **First-Launch Texture Note (Known Issue):** For some reason, **after the very first installation the game may fail to load custom phone textures** (the phones can appear plain white/untextured on the first launch). **Simply close and restart the game once** — after restarting, all textures load properly every single time!
-
-> [!NOTE]
-> **Third-Party Phone App Compatibility:** Other mods that draw custom 2D phone apps sized for the stock 16:9 screen may misfit slightly on the taller S23 Ultra / Pixel 8 Pro frames.
+5. **Important:** On first launch after installing or updating, textures may occasionally fail to load for unknown streaming reasons — **simply restart the game once and everything loads consistently every time after.**
 
 ---
 
-## Uninstall
+## Planned Updates
 
-To completely remove **Vice Mobile** and restore the vanilla phone UI:
-
-1. **Close GTA VI completely.**
-2. Delete the following files and folders from your GTA VI / VISE directory:
-   - `scripts\phone_shop.luau`
-   - `scripts\phone_shop_icon_glyph.png`
-   - `scripts\lib\phone_catalog.luau`, `phone_preview.luau`, `phone_shop_i18n.luau`, `s23_deck.luau`, `ober_glyphs.luau`
-   - `scripts\media\px_shape_*.png`, `s23_wp_ext_*.png`, `ober_*.png`
-   - `scripts\.data\phone_shop.json`
-   - `mods\stream\addon\iphone_7_plus.{zdr,ztyp}`, `pixel_8_pro.{zdr,ztyp}`, `s23_ultra.{zdr,ztyp}`
-   - `mods\stream\vice_mobile\`
-   - `mods\textures\phone_shop\`
-   - **`mods\textures\s23_oneui\`** *(important — leaving this folder keeps the One UI icons/wallpapers active!)*
-3. Restart the game. Script map blips are never written to your save file and disappear completely after restarting.
-
----
-
-## Roadmap — Upcoming Updates
-
-This mod is **actively maintained and will continue to receive updates** adding:
-
-- **More Smartphones:** New flagship, foldable, and retro models (including **iPhone 18 Pro**, **Galaxy Z Flip**, and additional community-requested phones — the modular catalog in `phone_catalog.luau` makes adding new devices seamless).
-- **Phone Accessories:** Upcoming **cases, screen protectors, camera lens frames, and charms/accessories** customizable right inside the shop simulation.
-- **More Custom UI Themes:** Expanded OS docks, widgets, and app-label packs for future devices.
-
----
-
-## Credits
-
-- **Vice Mobile (mod, 3D storefront, custom PBR texture suites, UI docks & localization):** Ziggra4 (`ziggra4-ops`)
-- **Built for:** VISE / `vodka-continued`
-- **Bundled Glyph Atlas Helper:** `ober_glyphs.luau` & `media/ober_*.png` (used by `s23_deck.luau` to render crisp icons on the One UI 7 & Pixel UI docks).
-- *Brand names and logos belong to their respective owners and are used strictly for fan-made modding purposes.*
+- **More Smartphones:** **iPhone 18 Pro**, **Galaxy Z Flip**, and additional community-requested models (modular `phone_catalog.luau`).
+- **More Accessories:** Additional case packs (including cases for other phone models), lens frames, screen protectors, and phone charms.
+- **Shop Display Cases:** Placing Vice Mobile models on the physical display stands (`Prop_Am_Smartphone_Disp_01a..09a`).
+- **Expanded Localization:** Full 13-language coverage across upcoming apps & minigames.

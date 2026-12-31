@@ -110,6 +110,7 @@ local ST = {
 	rt_top_linked = false,
 	rt_bot_linked = false,
 	rt_drawn = 0,
+	was_duck = false,
 
 	scr_hash = nil,
 	scr_valid = nil,
@@ -240,11 +241,17 @@ local function utf8_codes(s)
 	return out
 end
 
+local function glyph_code(code)
+	if code == 0x0406 then return 0x0049 elseif code == 0x0456 then return 0x0069 end -- Ukrainian І/і -> pixel-identical I/i
+	return code
+end
+
 local function r_twidth(s, weight, sz)
 	local f = FACES[weight] or FACES.bold
 	if not f then return 0 end
 	local w, last = 0, 0
-	for _, code in ipairs(utf8_codes(s)) do
+	for _, raw_c in ipairs(utf8_codes(s)) do
+		local code = glyph_code(raw_c)
 		local g = f.glyphs[code]
 		if g ~= nil then
 			w = w + g[7] + (f.kern[last * 65536 + code] or 0)
@@ -296,7 +303,8 @@ local function r_text(x, y_mid, s, weight, sz, c, a, align)
 	local y_top = y_mid + sz * 0.727 * 0.5 - f.ascent * sc
 	local aw, ah = Glyphs.width, Glyphs.height
 	local last = 0
-	for _, code in ipairs(utf8_codes(s)) do
+	for _, raw_c in ipairs(utf8_codes(s)) do
+		local code = glyph_code(raw_c)
 		local g = f.glyphs[code]
 		if g ~= nil then
 			pen = pen + (f.kern[last * 65536 + code] or 0) * sc
@@ -362,7 +370,7 @@ local function ensure_dual_ents(ped, hand_ent)
 	end
 
 	if ST.scr_hash == nil then
-		ST.scr_hash = "0x27ff07a669b198f4" -- prop_am_smartphone_01a -- vise-validate: model-hash
+		ST.scr_hash = "0x547bacfc5ec2c36f" -- prop_am_smartphone_01a_prologue (dedicated screen-only) -- vise-validate: model-hash
 	end
 	if ST.scr_valid ~= true then
 		local ok, v = ncall("STREAMING::IS_MODEL_VALID", "u64->b", ST.scr_hash)
@@ -390,6 +398,8 @@ local function ensure_dual_ents(ped, hand_ent)
 		if state == 2 and exists(obj) then
 			local off = (slot == 1) and DUAL_TOP_OFF or DUAL_BOT_OFF
 			ncall("ENTITY::SET_ENTITY_COLLISION", "h,b,b,b->", obj, false, false, false)
+			ncall("ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", obj, ped, true)
+			ncall("ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", ped, obj, true)
 			ncall("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->",
 				obj, hand_ent, -1, off[1], off[2], off[3],
 				0.0, 0.0, 0.0, false, false, false, false, 2)
@@ -500,7 +510,7 @@ local function refresh_telemetry(ped, total_cash, dt, bank_bal, wallet_bal)
 	ST.bpm = math.floor(ST.bpm_smooth + 0.5)
 end
 
-local function draw_oneui_dock(top_ent, bot_ent, hand_ent, style)
+local function draw_oneui_dock(top_ent, bot_ent, hand_ent, style, duck_info, duck_draw_cb)
 	ensure_pics()
 	if not pics_ready() then return end
 
@@ -527,8 +537,102 @@ local function draw_oneui_dock(top_ent, bot_ent, hand_ent, style)
 		log(string.format("DUAL RT: BOT -> One UI 7 RT id=%d (%dx%d, y=%d..%d)", id, TW, TH, DOCK_Y0, TH))
 	end
 
+	local duck_active = (duck_info ~= nil and duck_info.active == true)
+	if ST.was_duck and not duck_active then
+		-- Restore normal dual-screen layout: TOP -> stock OS (RT 35), BOT -> One UI 7 / Pixel dock!
+		ncall("ENTITY::SET_ENTITY_VISIBLE", "h,b->", bot_ent, true)
+		ncall("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
+			top_ent, 0, ST.rt_top)
+		ST.rt_top_linked = true
+		ST.rt_bot_linked = false
+		log("DUAL RT: TOP restored back to stock OS RT " .. tostring(ST.rt_top) .. " & BOT dock shown")
+	elseif (not ST.was_duck) and duck_active then
+		-- Keep BOTH screens at full native alignment (TOP=+0.0040 right under camera, BOT=-0.0232 full bottom edge)!
+		-- Game draws 0..838, SINGLE distance bar draws 838..979, and 979..1226 is clean solid filler (ZERO duplicate!).
+		ncall("ENTITY::SET_ENTITY_VISIBLE", "h,b->", bot_ent, true)
+		ST.rt_top_linked = false
+		ST.rt_bot_linked = false
+		ST.rt_drawn = 0
+	end
+	ST.was_duck = duck_active
+
 	local y0 = DOCK_Y0
 	ncall("HUD::SET_TEXT_RENDER_ID", "i32->", ST.rt_bot)
+
+	-- ── VISE DUCK TOP-BAR + SEAMLESS OCEAN LAYOUT (bar 78..184 | game 0..979 | solid seamless ocean 968..1226) ──
+	if duck_active then
+		local dk_bg   = lin({ 24,  10,  40  })
+		local dk_card = lin({ 28,  12,  48  })
+		local dk_pink = lin({ 255, 76,  156 })
+		local dk_cyan = lin({ 52,  234, 246 })
+		local dk_gold = lin({ 255, 224, 72  })
+		local dk_grn  = lin({ 48,  228, 138 })
+		local dk_mut  = lin({ 220, 204, 232 })
+		local bar_y0  = 78 -- clears selfie punch-hole (~y=58); NEVER enters bot_ent duplicate band!
+
+		-- Draw full 9:16 Vise Duck (0..1226) with 247px-periodic ocean + full-height palm trunks!
+		r_rect(0, 0, TW, TH, { 15, 48, 86 }, 1)
+		if type(duck_draw_cb) == "function" then
+			pcall(duck_draw_cb, false)
+		end
+
+		-- Frosted-glass score bar at TOP (visible on ready / playing / gameover; unobstructed menu & records!)
+		if duck_info.screen == "ready" or duck_info.screen == "playing" or duck_info.screen == "gameover" then
+			local unit = duck_info.m_unit or ((duck_info.lang == "en") and "m" or "м")
+			local best_lbl = duck_info.best_lbl or "BEST"
+			local palms_lbl = duck_info.palms_lbl or "PALMS"
+			local meters = math.floor(tonumber(duck_info.meters) or 0)
+			local best = math.floor(tonumber(duck_info.best) or 0)
+			local palms = math.floor(tonumber(duck_info.palms) or 0)
+
+			local sx, sy, sw, sh = 24, bar_y0, TW - 48, 106
+			r_rrect(sx - 2, sy - 2, sw + 4, sh + 4, 28, dk_pink, 0.85)
+			r_rrect(sx, sy, sw, sh, 26, dk_card, 0.92)
+
+			-- Left: VISE DUCK pill + live distance meters
+			r_text(sx + 26, sy + 28, "VISE DUCK", "bold", 19, dk_pink, 1, "left")
+			local m_str = tostring(meters) .. " " .. unit
+			r_text(sx + 26, sy + 58, m_str, "semibold", 20, C.white, 0.95, "left")
+
+			-- Center: HUGE live passed-trees (palms) counter!
+			local p_str = tostring(palms)
+			r_text(TW * 0.5, sy + 26, palms_lbl, "semibold", 14, dk_grn, 0.95, "center")
+			r_text(TW * 0.5, sy + 56, p_str, "bold", r_fit_sz(p_str, "bold", 42, 220), dk_grn, 1, "center")
+
+			-- Right: Best record
+			r_text(sx + sw - 26, sy + 28, best_lbl, "semibold", 15, dk_mut, 1, "right")
+			local b_str = tostring(best) .. " " .. unit
+			r_text(sx + sw - 26, sy + 58, b_str, "bold", r_fit_sz(b_str, "bold", 25, 160), dk_cyan, 1, "right")
+
+			-- Progress bar toward current best score
+			local px, py, pw, ph = sx + 26, sy + sh - 26, sw - 52, 6
+			r_rrect(px, py, pw, ph, 3, C.white, 0.16)
+			local ratio = (best > 0) and math.min(1.0, meters / best) or ((meters > 0) and 1.0 or 0.0)
+			if ratio > 0.01 then
+				r_rrect(px, py, math.max(10, pw * ratio), ph, 3, (duck_info.new_record or (meters >= best and best > 0)) and dk_gold or dk_pink, 1)
+			end
+
+			-- Compact control hint line inside top frosted bar
+			r_text(TW * 0.5, sy + sh - 10, duck_info.hint_bar or "SPACE / W · FLAP    |    CTRL · MENU", "semibold", 12, dk_mut, 0.88, "center")
+		end
+		ncall("HUD::SET_TEXT_RENDER_ID", "i32->", 0)
+
+		ST.rt_drawn = ST.rt_drawn + 1
+		if ST.rt_drawn >= 2 then
+			if not ST.rt_top_linked then
+				local ok1, r1 = ncall("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
+					top_ent, 0, ST.rt_bot)
+				ST.rt_top_linked = true
+				log(string.format("DUAL RT: TOP switched -> Vise Duck full-screen RT %d (ok=%s res=%s)", ST.rt_bot, tostring(ok1), tostring(r1)))
+			end
+			if not ST.rt_bot_linked then
+				ncall("GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", -- vise-validate: ignore
+					bot_ent, 0, ST.rt_bot)
+				ST.rt_bot_linked = true
+			end
+		end
+		return
+	end
 
 	-- Exact wallpaper continuation (pre-linearized PNG!) OR dark gray fallback (#1C1E24 -> lin) for custom wallpapers
 	local wp_cfg = WP_EXT_LIST[ST.wp_ext_idx]
@@ -727,6 +831,20 @@ local function draw_oneui_dock(top_ent, bot_ent, hand_ent, style)
 	end
 end
 
+function M.get_shared_pics()
+	ensure_pics()
+	if not pics_ready() then return nil end
+	return {
+		px = pics.s23_deck_px,
+		round = pics.s23_deck_round,
+		glyphs = pics.s23_deck_glyphs,
+	}
+end
+
+function M.get_top_ent()
+	return ST.scr_top
+end
+
 function M.hides_stock_screen()
 	return false -- never hide parent hand_ent (hides attached children)
 end
@@ -735,19 +853,20 @@ function M.cleanup()
 	detach_rt()
 end
 
-function M.update(ped, hand_ent, active, total_cash, dt, bank_bal, wallet_bal, style)
+function M.update(ped, hand_ent, active, total_cash, dt, bank_bal, wallet_bal, style, duck_info, duck_draw_cb)
 	ST.t = ST.t + dt
 	load_wp_pref()
 	if not active or hand_ent == nil or not exists(hand_ent) then
 		if ST.rt_top >= 0 or ST.rt_bot >= 0 or ST.scr_top ~= nil or ST.scr_bot ~= nil or ST.scr_req > 0 then
 			detach_rt()
 		end
+		ST.was_duck = false
 		return
 	end
 
 	-- Only hotkey kept: Alt + W cycles matching bottom wallpaper continuation / dark-gray fallback
 	local alt = key_down(0x12) or key_down(0xA4) or key_down(0xA5)
-	if alt and key_pressed(0x57) then
+	if alt and key_pressed(0x57) and not (duck_info ~= nil and duck_info.active == true) then
 		ST.wp_ext_idx = (ST.wp_ext_idx % #WP_EXT_LIST) + 1
 		save_wp_pref()
 		log("wallpaper continuation -> " .. WP_EXT_LIST[ST.wp_ext_idx].label)
@@ -756,7 +875,7 @@ function M.update(ped, hand_ent, active, total_cash, dt, bank_bal, wallet_bal, s
 	refresh_telemetry(ped, total_cash, dt, bank_bal, wallet_bal)
 	local top_ent, bot_ent = ensure_dual_ents(ped, hand_ent)
 	if top_ent ~= nil and bot_ent ~= nil then
-		draw_oneui_dock(top_ent, bot_ent, hand_ent, style or "oneui7")
+		draw_oneui_dock(top_ent, bot_ent, hand_ent, style or "oneui7", duck_info, duck_draw_cb)
 	end
 end
 

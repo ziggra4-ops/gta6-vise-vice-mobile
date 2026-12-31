@@ -90,10 +90,12 @@ local T = {
 		cam_stock      = "Dual 12MP Wide + Tele",
 		cam_s23u       = "5x Lens + Infinity-O",
 		cam_px8p       = "50MP + 48MP + 5x Visor",
+		cam_htcm7      = "UltraPixel 4MP + LED",
 		cam_slot       = "Awaiting restock",
 		scr_stock      = '5.5" Retina HD',
 		scr_s23u       = '6.8" 19.0:9 AMOLED',
 		scr_px8p       = '6.7" Super Actua OLED',
+		scr_htcm7      = '4.7" Super LCD3',
 		scr_slot       = "Coming soon",
 	},
 	uk = {
@@ -136,10 +138,12 @@ local T = {
 		cam_stock      = "Dual 12MP Wide + Tele",
 		cam_s23u       = "5 модулів + Infinity-O",
 		cam_px8p       = "50MP + 48MP + 5x візор",
+		cam_htcm7      = "UltraPixel 4MP + LED",
 		cam_slot       = "Очікується поставка",
 		scr_stock      = '5.5" Retina HD',
 		scr_s23u       = '6.8" 19.0:9 AMOLED',
 		scr_px8p       = '6.7" Super Actua OLED',
+		scr_htcm7      = '4.7" Super LCD3',
 		scr_slot       = "Очікується",
 	},
 	ru = {
@@ -182,10 +186,12 @@ local T = {
 		cam_stock      = "Dual 12MP Wide + Tele",
 		cam_s23u       = "5 модулей + Infinity-O",
 		cam_px8p       = "50MP + 48MP + 5x визор",
+		cam_htcm7      = "UltraPixel 4MP + LED",
 		cam_slot       = "Ожидается поставка",
 		scr_stock      = '5.5" Retina HD',
 		scr_s23u       = '6.8" 19.0:9 AMOLED',
 		scr_px8p       = '6.7" Super Actua OLED',
+		scr_htcm7      = '4.7" Super LCD3',
 		scr_slot       = "Ожидается",
 	},
 	fr = {
@@ -598,6 +604,8 @@ function I18n.phone_specs(lang, phone_cfg)
 		scr = I18n.t(lang, "scr_s23u");  cam = I18n.t(lang, "cam_s23u")
 	elseif id == "pixel_8_pro" then
 		scr = I18n.t(lang, "scr_px8p");  cam = I18n.t(lang, "cam_px8p")
+	elseif id == "htc_m7" then
+		scr = I18n.t(lang, "scr_htcm7"); cam = I18n.t(lang, "cam_htcm7")
 	else
 		scr = I18n.t(lang, "scr_slot");  cam = I18n.t(lang, "cam_slot")
 	end
