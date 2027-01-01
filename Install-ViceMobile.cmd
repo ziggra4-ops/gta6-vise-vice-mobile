@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Vice Mobile Installer
+title Vice Mobile v2.0a (test) Installer
 cd /d "%~dp0"
 where pwsh >nul 2>&1
 if %ERRORLEVEL%==0 (

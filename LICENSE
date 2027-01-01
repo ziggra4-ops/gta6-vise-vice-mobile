@@ -1,0 +1,24 @@
+Vice Mobile — Proprietary License (All Rights Reserved)
+Copyright (c) 2027 Ziggra4 (ziggra4-ops)
+
+All rights reserved.
+
+This software, including all compiled binaries (including vice_screen.asi),
+Luau scripts, 3D models (.zdr, .ztyp, .zft), textures (.dgtex, .png),
+audio files (.wav), installers, and documentation ("the Mod"), is the
+exclusive intellectual property of Ziggra4 (ziggra4-ops).
+
+Without prior explicit written permission from the copyright holder, you may NOT:
+  1. Copy, redistribute, re-upload, or repackage the Mod or any part of it
+     on any website, forum, Discord server, or mod pack.
+  2. Reverse engineer, decompile, disassemble, or extract source code, shaders,
+     3D meshes, textures, or protocols from vice_screen.asi or any asset.
+  3. Reuse vice_screen.asi, scripts, models, textures, or the 19.5:9 rendering
+     bridge in another mod, commercial product, or derivative work.
+  4. Sell, rent, sublicense, or lock the Mod behind any paywall.
+
+Permitted use:
+  Personal, non-commercial use in a single copy of Grand Theft Auto VI
+  downloaded directly from the official GitHub releases of ziggra4-ops.
+
+THE MOD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
